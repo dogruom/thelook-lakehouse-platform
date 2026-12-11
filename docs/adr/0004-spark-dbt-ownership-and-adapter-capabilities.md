@@ -4,7 +4,8 @@
 - **Date:** 2026-11-10 (ownership finalised 2026-11-11)
 - **Related:** ADR-0007 (runtime, catalog, Gold engine), ADR-0009 (component boundaries),
   D-060 (catalog wiring), D-061 (dbt toolchain and workarounds), D-071 (file Bronze),
-  D-074 (Silver customers), D-076 (SCD2 history)
+  D-074 (Silver customers), D-076 (SCD2 history), D-091 / D-094 (Silver products), D-095 (Gold marts),
+  D-093 / D-104 (Gold also built on Athena)
 
 ## Context
 Charter §3 fixes the ownership: Spark owns Bronze, DLQ, Silver and SCD2; dbt owns Gold only and
@@ -22,8 +23,9 @@ Gold layer depends on work on Delta through the Thrift Server.
 | DLQ `dead_letter.dlq_*` | Spark | `dlq_gate` (path), registered after write | name for readers |
 | Silver `silver.customers` | Spark | `silver_customers`: sequence-guarded MERGE, tombstones, HMAC email token (D-074, D-075) | name |
 | SCD2 `silver.customers_history` | Spark | `silver_customers_history`: rebuild of affected keys from Bronze ordered by `_cdc_sequence` (D-076) | name |
-| Silver orders, items, clickstream | Spark | W3.D17 jobs | name |
-| Gold | dbt | dbt models (Delta, Thrift Server) | name |
+| Silver orders, items, clickstream | Spark | `silver_orders`, `silver_clickstream` (W3.D17, D-078, D-079) | name |
+| Silver products | Spark | `silver_products` (W4.D20, D-091, D-094) | name |
+| Gold | dbt | dbt models in `gold_marts` (Delta, Thrift Server; D-095) | name |
 
 Writers keep the storage location as their write contract; the catalog is the read contract
 (D-060). dbt never writes Bronze, DLQ or Silver, takes no dbt snapshots of customers (history is
@@ -82,6 +84,11 @@ Workarounds (each one recorded in D-060 / D-061 and removable when upstream chan
 - **dbt toolchain** in its own virtual environment (`requirements/dbt.txt`, `.venv-dbt/`); the
   committed `dbt_project/profiles/profiles.yml` carries no credentials.
 
+Amended by D-093 / D-104 (2026-11-13/14): on AWS the same Gold models are intended to build through a
+`dbt-athena` target (Hive/Parquet tables, not Delta; Silver registered in the Glue database
+`athena_silver`). The Thrift-method decision above applies to the local stack only. Evidence for the
+Athena target is pending the owner's cloud day (W5.D28.4); nothing is claimed as run on AWS.
+
 ## Consequences
 - dbt models must reference Spark tables through `source()` on catalog names; paths never appear in
   dbt SQL.
@@ -92,6 +99,9 @@ Workarounds (each one recorded in D-060 / D-061 and removable when upstream chan
 - The Thrift Server has no authentication; it is published on 127.0.0.1 only, but any container
   on the compose network can use it with the S3 and catalog rights of the Spark image (local only;
   V-16).
-- Not verified here: concurrency between a running job and dbt on the same metastore, dbt
-  `snapshot` (not used, Charter), Delta `merge` performance at volume, Glue/Databricks behaviour
+- Evidence: spike W2.D11 commit `f2f07f9` (`dbt build --select spike` PASS=8 in both rounds, negative
+  probes failed as expected; PROGRESS W2.D11.2). Concurrent Spark job + dbt overlap was observed once
+  for 82 s without a lock error (D-090, V-15 closed on one observation, not a load test).
+- Not verified here: concurrency between a running job and dbt on the same metastore under load
+  (one 82 s overlap only, see Evidence), dbt `snapshot` (not used, Charter), Delta `merge` performance at volume, Glue/Databricks behaviour
   (W5/W6).

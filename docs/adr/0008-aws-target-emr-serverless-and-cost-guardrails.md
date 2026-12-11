@@ -1,7 +1,8 @@
 # ADR-0008: AWS deployment target — EMR Serverless, Glue Data Catalog and cost guardrails
 
 - **Status:** Accepted (owner, 2026-11-05) — **compute and identity superseded by [ADR-0011](0011-aws-glue-instead-of-emr-serverless.md)** (AWS Glue 5.0 instead of EMR Serverless; Identity Center unavailable on the account type). Region, Terraform approach, Glue catalog, Athena and all cost guardrails remain valid.
-- **Date:** 2026-11-05
+- **Date:** 2026-11-05 (amended 2026-11-18)
+- **Related:** ADR-0011 (supersedes compute and identity), D-093, D-101, D-102, D-103, D-104, D-105, D-110
 
 ## Context
 Milestone 3 must prove that the same Spark/Delta job code runs on AWS. The previous plan ran local
@@ -27,6 +28,13 @@ CI/CD, data quality and cost awareness recur; serverless/managed compute is valu
 - **Gold on AWS:** not deployed in v1 (dbt-spark needs a Thrift endpoint); Silver/Gold tables are
   queried via Athena where supported. Stated explicitly in `docs/LOCAL_VS_CLOUD.md`.
 
+Amended by D-093 / D-104 (2026-11-13/14): the "Gold on AWS: not deployed in v1" decision above is
+reversed. Gold is also built on AWS through a `dbt-athena` target over Glue-catalog Silver tables
+(not Delta; see D-104). Amended by D-101: orders and products enter through landing files; the
+Kafka-sourced Bronze tables are copied from local. Amended by D-102 / D-105: Terraform layout
+`bootstrap` + `envs/dev` and a GitHub OIDC deploy role. All of this is implemented in code and
+offline tests only; no AWS apply or run has been executed (pending the owner's cloud day).
+
 ## Cost guardrails
 | Guardrail | Setting |
 |---|---|
@@ -47,4 +55,10 @@ each, a few GB of S3, negligible Glue/Athena → **well under USD 15** for the w
 - Account readiness is an owner task at the start of M3 (W5.D25): the account plan (Free vs Paid)
   and EMR Serverless availability under the Free plan must be checked; upgrading to the Paid plan
   keeps remaining credits.
-- Databricks is removed from v1 (documented next-stage work).
+- Databricks is removed from v1 (documented next-stage work). Amended: a bounded Databricks Free
+  Edition track was added later, see ADR-0012.
+- Evidence (guardrails): budget alerts USD 5 / 20 / 40 actual and 40 forecast are defined in
+  `infra/terraform/bootstrap/main.tf` (D-102; `include_credit = false`); offline `terraform test`
+  22 passed in CI 44383228612 (PROGRESS Current State). Applied budgets, measured spend and teardown
+  are pending (`docs/cloud_runs.csv`). The cost figures above remain estimates; EMR items in the
+  table (auto-stop, capacity cap) no longer apply after ADR-0011.

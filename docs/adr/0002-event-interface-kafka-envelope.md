@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-06 (amended 2026-11-09: Bronze persists headers, D-047)
+- **Related:** ADR-0005 (tenant source and key/header cross-check, D-064), ADR-0006 (delivery semantics), ADR-0009
 
 ## Context
 The generator and the ingestion jobs communicate only through durable topics (ADR-0009). The
@@ -74,6 +75,12 @@ applied with idempotent MERGE. This ADR makes no exactly-once claim.
 - Ordering guarantees are per key only; hot-tenant skew is possible and observable via partition
   counts.
 - Without a registry, compatibility is enforced by snapshots and tests in this repository only.
+
+- Evidence: key/partition behaviour (`murmur2_random`) is asserted against the Java partitioner in
+  `tests/integration/test_producer_roundtrip.py`; schema snapshots are guarded by unit tests
+  (W1.D3, W1.D6 `12ac263`). The key/header cross-check in the DLQ gate (`brand_key_mismatch`,
+  `kafka_key_missing`, `brand_header_missing`) is Amended by D-064 (2026-11-10). On AWS no Kafka is
+  deployed: Kafka stays local (D-101, ADR-0008).
 
 ## Alternatives considered
 | Option | Why not (now) |

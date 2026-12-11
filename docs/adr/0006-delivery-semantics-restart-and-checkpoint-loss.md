@@ -1,7 +1,10 @@
 # ADR-0006: Delivery semantics — restart, replay and checkpoint loss
 
 - **Status:** Draft (W2.D9). Bronze stage only; Silver semantics are added in W3 (D14, D18).
-- **Date:** 2026-11-09
+  Amended 2026-11-18: Bronze → Silver evidence added below; status stays Draft because the
+  Bronze → Silver section is a summary, not a full per-scenario table.
+- **Date:** 2026-11-09 (amended 2026-11-18)
+- **Related:** ADR-0002 (producer semantics), ADR-0010 (idempotency of orchestrated runs), D-049, D-084, D-110
 
 ## Context
 The delivery-semantics claim of the platform must rest on measurements, not on the documentation of
@@ -17,7 +20,7 @@ unavailable or may have removed data.
 |---|---|---|
 | Producer → Kafka | At-least-once; a re-run of `produce` re-sends the same `event_id`s | W1.D5 |
 | Kafka → Bronze | Offset committed once per checkpoint lineage; the sink is idempotent per batch | S1–S4 below |
-| Bronze → Silver | Not decided here (idempotent MERGE, W3) | W3.D18 |
+| Bronze → Silver | Idempotent MERGE / insert-only MERGE with deterministic dedup; a re-executed batch after a crash yields identical Silver content (amended, D-084) | W3.D18.2, `test_idempotent_rerun.py` |
 
 We do not claim exactly-once delivery. The result proven below is narrower: after a restart on an
 intact checkpoint, each `(topic, partition, offset)` is present in Bronze once.
@@ -72,4 +75,11 @@ before the offset commit. A true replay passes, and normal writes pay for no tab
 - Everything here is local: Spark standalone on SeaweedFS. It says nothing about Glue, Databricks or
   AWS S3. The S3 commit behaviour must be checked again on AWS in W5
   ([LOCAL_VS_CLOUD.md](../LOCAL_VS_CLOUD.md)).
+- Bronze → Silver (amended 2026-11-18, D-083/D-084): W3.D18.2 `c6ab4b9` — `pytest
+  tests/integration/test_idempotent_rerun.py -q` → 5 passed; SIGKILL of `silver_customers` and
+  `silver_orders` at batch 1, re-submit on the same checkpoint → content hash and row multiset equal a
+  reference run, no duplicate business keys. After a crash the same events can be counted differently
+  in metrics (D-083). Scope: local Spark, two Silver jobs; not a general exactly-once claim.
+- AWS: single-writer assumption is enforced by serial runs plus a start-time active-run check, not a
+  lock (Amended by D-110, 2026-11-18); S3 commit behaviour on Glue is pending the W5 cloud day.
 - Known limits: a worker failure mid-batch and concurrent writers are not tested.

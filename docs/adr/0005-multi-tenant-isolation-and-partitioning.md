@@ -4,7 +4,7 @@
 - **Date:** 2026-11-11
 - **Related:** Charter §3 (tenant invariant: `brand_id` in every key and join; partitioning is not a
   security boundary); ADR-0002 (Kafka key and `brand_id` header); D-064, D-071, D-074, D-078,
-  D-079, D-085 (tenant isolation checks and views)
+  D-079, D-085 (tenant isolation checks and views), D-089 (tenant-safe dbt tests), D-087
 
 ## Context
 Several brands (tenants) share every pipeline, topic and table. Business identifiers are only unique
@@ -42,7 +42,7 @@ pretending the layout is an access control.
    | `bronze.raw_orders` | `brand_id` | per-brand landing batches; few brands → few partitions |
    | `bronze.raw_products` | — | tiny catalog seed |
    | `silver.customers`, `silver.customers_history` | — | small, MERGE by key |
-   | `silver.orders`, `silver.order_items` | — | small; insert-only MERGE by key |
+   | `silver.orders`, `silver.order_items`, `silver.products` | — | small; insert-only MERGE by key |
    | `silver.clickstream` | `event_date` | dedup MERGE bounded to the event's date (D-079) |
    | `dead_letter.*`, `ops.pipeline_metrics` | — | small |
 
@@ -57,4 +57,10 @@ pretending the layout is an access control.
   need catalog features later (M3), and this ADR says so instead of implying isolation by layout.
 - Skew: a dominant brand makes its partitions and its MERGE keys hot; at the current synthetic scale
   this is not measurable, so no salting is added (DELIVERY_PLAN removed the salting benchmark).
+- Evidence: W3.D18.3 `04d5f20` — `pytest tests/integration/test_tenant_isolation.py -q` → 7 passed
+  (per-brand counts = manifest, brand views hold only their rows, real id collisions present, leaky
+  fixture fails); on the dbt side `relationships_by_brand` and `cross_tenant_key_matches` (D-089,
+  `tests/integration/test_dbt_tenant_tests.py`). Amended by D-089 (2026-11-13): Gold FK tests are
+  brand-aware anti-joins. Lake Formation row filters / Unity Catalog grants are not built yet; the
+  AWS tenant-denial check is pending the owner's cloud day (W5) and Unity Catalog is W6.D32.
 - Not provided: row-level security, per-tenant encryption keys, per-tenant retention.

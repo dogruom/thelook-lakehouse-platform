@@ -1,7 +1,8 @@
 # ADR-0001: SeaweedFS as local S3-compatible storage
 
 - **Status:** Accepted
-- **Date:** 2026-10-20
+- **Date:** 2026-10-20 (evidence added 2026-11-18)
+- **Related:** ADR-0007 (runtime), ADR-0008 / ADR-0011 (AWS target)
 
 ## Context
 The platform is *local-first, cloud-deployable*: reviewers must run it with
@@ -23,3 +24,7 @@ bucket bootstrap uses the standard `aws-cli` (`scripts/init_storage.sh`).
 - MinIO/`mc` Dockerfiles removed to avoid two competing storage stacks.
 - SeaweedFS has fewer Delta-specific battle reports than MinIO; covered by
   the smoke test writing/reading a Delta table via s3a.
+- Evidence: `scripts/smoke_test.py` check 7 (Delta write + read round trip through s3a) passes in the
+  smoke run, 24/24 (PROGRESS W2.D12.2, `0ba2cc2`); image `chrislusf/seaweedfs:4.52` in
+  `docker-compose.yml`. This shows S3-API compatibility for the tested operations only; SeaweedFS is
+  not AWS S3 (S3 commit behaviour on AWS is pending the W5 cloud day, LOCAL_VS_CLOUD.md).
