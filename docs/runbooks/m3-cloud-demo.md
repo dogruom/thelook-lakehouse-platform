@@ -24,7 +24,7 @@ Databricks experience, exactly-once delivery, GDPR compliance. Erasure is in pro
 - Local stack running (`core` profile) because Bronze for customers and clickstream is seeded from
   it (D-101); see [m2-correctness-demo.md](m2-correctness-demo.md) "Prerequisites".
 - Short-lived AWS credentials only, no access keys on disk ([aws-owner-setup.md](aws-owner-setup.md) section 1).
-- Budget alerts at USD 5 / 20 / 40 in place (D-102); project ceiling USD 50 (ADR-0008).
+- Budget alerts at USD 5 / 20 / 40 to be applied and confirmed by the owner before the demo (Terraform code `8aaf927`, D-102); project ceiling USD 50 (ADR-0008).
 - To fit 25 minutes, run the slow steps beforehand and show their recorded evidence: the Terraform
   apply and the first full `--sequence cloud` run. Live, show approval, one Glue job, one query.
 

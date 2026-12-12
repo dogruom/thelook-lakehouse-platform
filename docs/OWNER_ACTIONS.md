@@ -1,6 +1,6 @@
 # Owner Actions — senin yapacakların (adım adım)
 
-> **Document Version**: 1.3 (2026-11-18, W5 otonom oturumu: onay bekleyenler listesi, bulut adımları güncellendi; 1.2 2026-11-14 M2 release adımları) — Türkçe, komut listesi biçiminde (sahibin isteği)
+> **Document Version**: 1.4 (2026-12-12, W6 otonom oturumu: Databricks adımı runbook'a bağlandı, LICENSE + `main` koruması eklendi; 1.3 2026-11-18 W5 otonom oturumu: onay bekleyenler listesi, bulut adımları güncellendi; 1.2 2026-11-14 M2 release adımları) — Türkçe, komut listesi biçiminde (sahibin isteği)
 > **Nerede çalıştırılır**: Windows **PowerShell**, depo kök klasöründe:
 > `cd C:\Users\admin\Desktop\WS-Projects\thelook-lakehouse-platform\thelook-lakehouse-platform`
 > **Dal değişince bu dosya kaybolursa**: GitHub'daki kopyası →
@@ -24,6 +24,9 @@ kararın veya kimlik bilgin olmadan yapılamaz:
 | C | D-110: bulutta "tek yazar" = sıralı çalışma + başlangıç kontrolü (kilit değil); DynamoDB LogStore reddedildi (maliyet) | mimari karar, itiraz hakkın | [DECISION_LOG.md](DECISION_LOG.md) D-110 |
 | D | PR #20 (W5) merge **edilmedi**: W5 günleri bulut kanıtı olmadan kapanmıyor (D-032 şartı). Bulut gününden sonra ben merge ederim | standing approval şartı | — |
 | E | M2: Adım 4 (e2e `land` dahil), 4b (öğrenme kapıları W1–W5), 5 (`v0.2.0`) | yerel S3 anahtarı senin terminalinde, senin cevapların, etiket | Adım 4, 4b, 5 |
+| F | Databricks Free Edition hesabı ve ilk koşu (W6.D32–D33 kanıtları) | senin hesabın, tarayıcıdan OAuth girişi | Adım 9 |
+| G | Lisans seçimi (öneri: MIT). Repo **public** ama LICENSE yok: hukuken "tüm hakları saklı" sayılır | hukuki karar | Adım 10a |
+| H | `main` dalı koruması (force push ve silme engeli, CI zorunlu). Şu an hiç kural yok | repo ayarı, yönetici yetkisi | Adım 10b |
 
 **Özet sıra**
 
@@ -38,7 +41,8 @@ kararın veya kimlik bilgin olmadan yapılamaz:
 | 6 | AWS 1. gün: hesap + araçlar + bootstrap | 45 dk | istediğin zaman |
 | 7 | AWS bulut günü: kur → koş → doğrula → **sil** | 1,5 saat | 6'dan sonra |
 | 8 | GitHub `aws-dev` ortamı | 10 dk | 7'yi bir kez yaptıktan sonra |
-| 9 | Databricks Free Edition hesabı | 10 dk | W6'dan önce |
+| 9 | Databricks Free Edition: hesap + ilk koşu | 10 dk + 1,5 saat | istediğin zaman (AWS'den bağımsız) |
+| 10 | LICENSE + `main` koruması | 10 dk | istediğin zaman |
 
 ---
 
@@ -306,17 +310,45 @@ Ertesi gün harcamayı [Bills](https://console.aws.amazon.com/billing/home#/bill
 4. [Actions](https://github.com/dogruom/thelook-lakehouse-platform/actions) → `deploy-and-run` → **Run workflow** → onay isteğini **Approve**.
 **Bana gönder**: workflow çalışmasının linki. Sonra **7f (sil)**.
 
-## Adım 9 — Databricks Free Edition (W6'dan önce, bir kez)
+## Adım 9 — Databricks Free Edition (hesap + ilk koşu)
 
-1. [Databricks Free Edition](https://www.databricks.com/learn/free-edition) → kayıt ol (kredi kartı yok, ücretli plana geçme).
-2. CLI ve giriş (tarayıcıdan onay, token dosyası yok):
+Ayrıntılı İngilizce rehber: [runbooks/databricks-owner-setup.md](runbooks/databricks-owner-setup.md). Kısa yol:
+
+**9a) Hesap ve CLI (10 dk, bir kez)**
+1. Tarayıcıda [Databricks Free Edition](https://www.databricks.com/learn/free-edition) → **Sign up** → e-posta ile kayıt ol. Kredi kartı istenmez; **ücretli plana geçme / "Upgrade" tıklama**.
+2. Açılan workspace'in adres çubuğundaki adresi not et (`https://<id>.cloud.databricks.com`).
+3. PowerShell:
 ```powershell
 winget install Databricks.DatabricksCLI
-# PowerShell'i kapatıp aç, sonra (adres = tarayıcıdaki workspace adresin):
-databricks auth login --host https://<workspace-adresin>.cloud.databricks.com
-databricks current-user me
+# PowerShell'i kapatıp yeniden aç, sonra:
+databricks -v
+databricks auth login --host https://<workspace-adresin>.cloud.databricks.com --profile lakehouse-free
+# tarayıcı açılır → Allow / İzin ver
+databricks auth profiles
 ```
-**Bana gönder**: workspace adresi + `current-user me` çıktısındaki `userName`.
+**Görmen gereken**: `lakehouse-free ... YES` (Valid).
+4. Workspace'te sol menü **SQL Warehouses** → **Serverless Starter Warehouse** → **Connection details** sekmesi → `HTTP path` satırının sonundaki kimliği (`/sql/1.0/warehouses/<id>`) kopyala.
+
+**Bana gönder**: `databricks -v` çıktısı, `auth profiles` satırı ve warehouse `<id>`. Bunlar gizli değil. Token gönderme.
+
+**9b) İlk koşu (≈1,5 saat)**: 9a'dan sonra bana "Databricks hazır" yaz. Runbook'taki adım 2–9'u (Unity Catalog, bundle deploy, Bronze → Silver, dbt Gold, grant'ler, dashboard) seninle tek tek yürütürüm. Her komutun çıktısını yapıştırman yeterli. Free Edition kotası dolarsa iş durur; ücretli katmana geçmiyoruz, kısıtı kayda geçiriyoruz.
+
+## Adım 10 — LICENSE ve `main` koruması (10 dk)
+
+**10a) Lisans**: Sohbete yalnızca **"MIT"** yaz (ya da başka bir lisansın adını). `LICENSE` dosyasını adınla ve yılla ben eklerim. MIT önerimin nedeni şu: portfolyo kodu okunabilir ve yeniden kullanılabilir olur, sorumluluk reddi de içinde gelir. Lisans eklemek istemiyorsan **"lisans yok"** yaz; README'ye "all rights reserved" notu düşerim.
+
+**10b) `main` dalı koruması** (GitHub web arayüzü):
+1. [Repo ayarları → Rules → Rulesets](https://github.com/dogruom/thelook-lakehouse-platform/settings/rules) → **New ruleset** → **New branch ruleset**.
+2. **Ruleset name**: `main-protection` · **Enforcement status**: `Active`.
+3. **Target branches** → **Add target** → **Include default branch**.
+4. **Rules** bölümünde işaretle:
+   - ✅ **Restrict deletions**
+   - ✅ **Block force pushes**
+   - ✅ **Require a pull request before merging** → *Required approvals* = `0` (tek kişisin; onay şartı seni kilitler)
+   - ✅ **Require status checks to pass** → **Add checks** → `lint, types, boundaries, unit tests` ve `dbt parse` (listede görünmüyorlarsa bu adımı boş bırak, ben son PR'dan sonra eklerim)
+5. En altta **Create**.
+
+**Bana gönder**: "koruma açık". Ben `gh api .../rulesets` ile doğrularım.
 
 ## Ek — Öğrenme kapıları (istediğin zaman)
 

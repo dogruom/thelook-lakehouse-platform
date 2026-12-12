@@ -1,11 +1,30 @@
 # Day Close Reports
 
 > **Document Version**: 1.0
-> **Last Updated**: 2026-11-18
+> **Last Updated**: 2026-12-12
 > **Purpose**: one readable report per planned day (newest first), written by the `checkpoint` skill.
 > Raw evidence lives in [PROGRESS.md](PROGRESS.md), the per-session file trace in
 > [SESSION_LOG.md](SESSION_LOG.md), the reasons in [DECISION_LOG.md](DECISION_LOG.md).
 > Days W1.D1–W1.D3 closed before this log existed; their evidence is in PROGRESS and SESSION_LOG.
+
+---
+
+## W6 · Erasure, Databricks track (offline), benchmarks, docs — partial, 2026-12-12 (autonomous session)
+
+**Executive summary.** All W6 work that needs neither the owner nor a cloud account is written: audited erasure, the Databricks Asset Bundle with Unity Catalog SQL and a dbt target, a measured local OPTIMIZE/ZORDER note, and the README/portfolio/ADR pass. Two tasks are ✅ (W6.D31.2 erasure caveats, W6.D33.3 table layout). The erasure integration suite has not passed yet: local runs never got past setup, so it moves to GitHub Actions. Nothing ran on AWS or Databricks.
+
+- **Delivered**: W6.D31.2 ✅ · W6.D33.3 ✅ · progressed, still 🔄: W6.D31.1 (integration pending), W6.D32.2/.3, D33.1/.2 (offline only), D34.2 (re-audit pending), D35.1, D36.2 (LICENSE = owner)
+- **Evidence**:
+  - Commits on `feat/w6`: `4d19ecf` ADR pass · `ee23cf8` Databricks bundle/UC/dbt target · `4d8c253` table_layout + benchmarks · `f163d18` README/portfolio/M3 demo · `bbcb5df` erasure.
+  - Erasure: unit 128 passed; Spark `tests/spark/test_erasure_exclusions.py` 9 passed in 621 s; on the image: commit tag works, rlike with `\Q..\E` works, `skipChangeCommits` works, new commit JSON holds no subject id or pattern; ruff, mypy (87 files), import-linter 2 kept.
+  - Databricks: `dbt parse --target databricks` ok; unit `tests/unit/databricks` + common + ingestion 301 passed (after fixing an env-leak fixture).
+  - Benchmarks: `table_layout` `job.succeeded` in 1219 s; Bronze clickstream 12 → 2 files ([benchmarks.md](benchmarks.md)).
+  - Security: full-history gitleaks (145 commits) no leaks; secret scanning + push protection on.
+- **Reviews / audit**: erasure design review APPROVE WITH CHANGES (5 must-fix, all applied); code review APPROVE WITH NITS (2 must-fix applied: drain-streams runbook step, `|` in `brand_id`); evidence-auditor on README/docs FAIL → fixed (benchmark evidence recorded here and in PROGRESS; 4 wording drifts) — re-audit pending.
+- **Found during the day**: UPDATE predicates stored the subject id in `_delta_log` → MERGE against a temp view; erasure job read a JSON schema by path and failed inside the zipped package → columns from the model; a unit test leaked `LAKEHOUSE_*` env vars into later tests (the "transient" catalog failures); a hung local pytest burned a core for 11 h; integration setup timed out (exit 124) on the overloaded host.
+- **Not verified**: `tests/integration/test_erasure.py`; existing Spark suites after the erasure edits; any Databricks or AWS run.
+- **Decisions**: D-111, D-112, D-113.
+- **Learning**: Delta commit info and predicate leakage, `skipChangeCommits`, time travel vs `VACUUM`, Unity Catalog volumes, Asset Bundles — tutor gate W6 queued for the owner.
 
 ---
 

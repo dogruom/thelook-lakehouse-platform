@@ -56,7 +56,7 @@ Min/max per run: OPTIMIZE bronze 10.6-17.0 s, ZORDER bronze 18.0-40.6 s, OPTIMIZ
 
 - **Bronze (streaming sink)**: OPTIMIZE cut 12 files to 2 (the 2 is consistent with one
   compacted file per `event_date` partition, not verified per partition) and raised the median file
-  from about 180 KB to about 780 KB. Total bytes fell 29 percent (2.24 MB to 1.59 MB) because
+  from about 180 KB to about 800 KB. Total bytes fell 29 percent (2.24 MB to 1.59 MB) because
   many small Parquet files carry repeated footers and compress worse than fewer larger ones. The
   old files stay on storage until `VACUUM` (not run; Bronze retention rules apply, and `VACUUM`
   is not erasure).

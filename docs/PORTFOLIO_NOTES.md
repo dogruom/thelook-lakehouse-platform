@@ -120,7 +120,7 @@ impact numbers beyond what is recorded.
 | Designed a ground-truth manifest so DLQ and Silver reconciliation compare against an independent expectation | `test_dlq_reconciliation.py`, `test_reconciliation.py`, D-083 | verified locally |
 | Modelled a Kimball Gold layer in dbt (brand-aware surrogate keys, Customer 360, RFM) with 149 passing build steps including PII-column and reconciliation tests | PROGRESS W4.D24.2 (`dbt build` PASS=149), `ff84b4b` | verified locally |
 | Orchestrated per-brand batch processing in Airflow 3 with DLQ-rate gates, alert payloads and an idempotent backfill | W4.D22/D23 tests, `edf1b95` | verified locally (manual runs) |
-| Enforced component boundaries and supply-chain-aware CI (import-linter, pinned actions, gitleaks) | `00df04e`, CI run 44383228612 (unit 2001 passed, coverage 82.25 %) | verified in CI |
+| Enforced component boundaries and supply-chain-aware CI (import-linter, pinned actions, gitleaks) | `00df04e`, CI run 44383228612 (jobs `lint, types, boundaries, unit tests` and `secret scan (gitleaks, full history)` success; unit 2001 passed, coverage 82.25 %) | verified in CI |
 | Wrote Terraform and Glue 5.0 jobs with prefix-scoped IAM, GitHub OIDC deploy and offline `terraform test` (22 passed) | CI 44383228612, D-102, D-105, D-110 | **pending cloud run** (nothing applied) |
 | Ran the same Spark/Delta jobs and built Gold on Athena | none yet | **pending cloud run** |
 | Built a Databricks Asset Bundle, Unity Catalog setup and grants as SQL, and a dbt-databricks target | `ee23cf8`, D-111, ADR-0012 | **pending cloud run** (offline only; no Databricks execution) |
