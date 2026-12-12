@@ -1,0 +1,10 @@
+# W6.D33.2: AI/BI (Lakeview) dashboard on Customer 360 / RFM as a bundle resource. Draft JSON built
+# without a workspace: if `bundle validate` or the first deploy rejects it, rebuild the dashboard in
+# the UI, export it (Dashboard > File > Export) over dashboards/customer_360_rfm.lvdash.json and
+# redeploy (UI recipe in the runbook). Datasets use fully qualified names, so no dataset_catalog.
+resources:
+  dashboards:
+    customer_360_rfm:
+      display_name: "Customer 360 and RFM (lakehouse_dev)"
+      file_path: ../dashboards/customer_360_rfm.lvdash.json
+      warehouse_id: ${var.warehouse_id}

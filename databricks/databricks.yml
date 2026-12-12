@@ -1,0 +1,39 @@
+# Databricks Asset Bundle for the Free Edition track (ADR-0012, W6.D32/D33). Owner-side only:
+#   databricks bundle validate -t dev --profile <profile>   (see docs/runbooks/databricks-owner-setup.md)
+# No workspace host and no token live in this file: the host comes from the CLI profile created by
+# `databricks auth login --host <url> --profile <name>` (or DATABRICKS_HOST), auth from OAuth (U2M).
+# Free Edition is serverless-only: jobs use `environments`, never clusters.
+bundle:
+  name: lakehouse_free
+
+variables:
+  warehouse_id:
+    description: >
+      ID of the Free Edition SQL warehouse (Compute > SQL warehouses > Connection details). Used by
+      the Unity Catalog setup SQL job and the dashboard.
+  catalog:
+    description: Unity Catalog catalog of the track.
+    default: lakehouse_dev
+  schema:
+    description: Schema that holds the landing and data volumes.
+    default: bronze
+
+include:
+  - resources/*.yml
+
+# The same wheel the Glue track ships (scripts/cloud/build_artifacts.py): built from this repo's
+# pyproject, no Databricks-specific code. `build/lib` can hold stale modules after a refactor, so
+# the build step removes it first.
+artifacts:
+  lakehouse_wheel:
+    type: whl
+    path: ..
+    build: python -c "import shutil; shutil.rmtree('build/lib', ignore_errors=True)" && python -m pip wheel . --no-deps -w dist/databricks
+    files:
+      - source: ../dist/databricks/*.whl
+
+targets:
+  dev:
+    default: true
+    mode: development
+    # workspace.host intentionally omitted: taken from the profile / DATABRICKS_HOST.

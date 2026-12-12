@@ -3,7 +3,8 @@
 Configuration is layered, later wins:
 
 1. the image's ``docker/spark/spark-defaults.conf`` (S3A endpoint, Delta extension; no secrets),
-2. the profile built here from :class:`SparkSettings` (``LAKEHOUSE_ENV`` = ``local`` | ``aws``),
+2. the profile built here from :class:`SparkSettings` (``LAKEHOUSE_ENV`` = ``local`` | ``aws`` |
+   ``databricks``),
 3. explicit ``extra`` conf passed by the caller.
 
 Rules:
@@ -12,6 +13,11 @@ Rules:
   ``EnvironmentVariableCredentialsProvider``; this module never reads ``AWS_*`` itself.
 * The ``aws`` profile is untested until W5: Glue 5.0 uses EMRFS ``s3://`` and ignores static
   confs when the runtime pre-creates the session, so only the non-S3A parts are set here.
+* The ``databricks`` profile (ADR-0012, Free Edition serverless) is configuration only: storage is
+  Unity Catalog volumes (``/Volumes/<catalog>/<schema>/<volume>``), tables are path-addressed (the
+  catalog resolves like ``in_memory``), and the session is the one the runtime pre-creates, so only
+  conf keys serverless allows are set and no ``SparkContext`` is touched. Untested until the first
+  owner run on a Free Edition workspace.
 * PySpark is imported lazily (inside functions) so hosts without PySpark can import this module.
 """
 
@@ -56,6 +62,7 @@ _CREDENTIAL_MARKERS = (
     "token",
     "credential",
 )
+_UC_IDENTIFIER = r"^[a-z][a-z0-9_]{0,62}$"
 _GLUE_FACTORY = "com.amazonaws.glue.catalog.metastore.AWSGlueDataCatalogHiveClientFactory"
 
 
@@ -69,7 +76,7 @@ class SparkSettings(BaseSettings):
         hide_input_in_errors=True,
     )
 
-    env: Literal["local", "aws"] = "local"
+    env: Literal["local", "aws", "databricks"] = "local"
     bucket: str = Field(default="lakehouse", pattern=_BUCKET_PATTERN)
     s3_endpoint: str = Field(
         default="http://seaweedfs:9000",
@@ -78,6 +85,11 @@ class SparkSettings(BaseSettings):
     # Single alias on purpose: a bare "master" alias would also read Spark's legacy MASTER env var.
     master: str | None = Field(default=None, validation_alias="LAKEHOUSE_SPARK_MASTER")
     catalog: Literal["in_memory", "hive", "glue"] | None = None
+    # Databricks (Unity Catalog volumes); used only when env == "databricks".
+    uc_catalog: str = Field(default="lakehouse_dev", pattern=_UC_IDENTIFIER)
+    uc_schema: str = Field(default="bronze", pattern=_UC_IDENTIFIER)
+    uc_landing_volume: str = Field(default="landing", pattern=_UC_IDENTIFIER)
+    uc_data_volume: str = Field(default="delta", pattern=_UC_IDENTIFIER)
     # Internal (container network) listener. Never the host's KAFKA_BOOTSTRAP_SERVERS.
     kafka_bootstrap_servers: str = Field(
         default="kafka:9092",
@@ -96,11 +108,19 @@ class SparkSettings(BaseSettings):
     def _glue_needs_aws(self) -> SparkSettings:
         if self.env == "local" and self.catalog == "glue":
             raise ValueError("catalog 'glue' requires env 'aws'")
+        if self.env == "databricks" and self.catalog not in (None, "in_memory"):
+            raise ValueError("env 'databricks' is path-addressed; catalog must be unset")
         return self
 
     @property
     def effective_catalog(self) -> Literal["in_memory", "hive", "glue"]:
-        """Explicit catalog, else in-memory locally / Glue on AWS (compose sets ``hive``, D-060)."""
+        """Explicit catalog, else in-memory locally / Glue on AWS (compose sets ``hive``, D-060).
+
+        Databricks is always ``in_memory``: Delta tables live on volume paths (Unity Catalog cannot
+        register external tables there), so every table is path-addressed.
+        """
+        if self.env == "databricks":
+            return "in_memory"
         if self.catalog is not None:
             return self.catalog
         return "in_memory" if self.env == "local" else "glue"
@@ -116,7 +136,16 @@ class SparkSettings(BaseSettings):
             if part in {".", ".."} or not _PATH_PART_PATTERN.match(part):
                 raise ValueError(f"invalid path part {part!r}")
         suffix = "".join(f"/{p}" for p in parts)
+        if self.env == "databricks":
+            return self._volume_uri(layer, suffix)
         return f"{self.storage_scheme}://{self.bucket}/{layer}{suffix}"
+
+    def _volume_uri(self, layer: Layer, suffix: str) -> str:
+        """Unity Catalog volume path: landing has its own volume, other layers share the data one."""
+        base = f"/Volumes/{self.uc_catalog}/{self.uc_schema}"
+        if layer == "landing":
+            return f"{base}/{self.uc_landing_volume}{suffix}"
+        return f"{base}/{self.uc_data_volume}/{layer}{suffix}"
 
 
 def new_run_id(job_name: str, *, now: datetime | None = None, token: str | None = None) -> str:
@@ -146,6 +175,10 @@ def build_spark_conf(
         lowered = key.lower()
         if key != _ALLOWED_CREDENTIAL_KEY and any(m in lowered for m in _CREDENTIAL_MARKERS):
             raise ValueError(f"credentials never go into Spark conf (key {key!r})")
+
+    if settings.env == "databricks":
+        # Serverless pre-creates the session and refuses static/unknown confs.
+        return {"spark.sql.session.timeZone": "UTC", **(extra or {})}
 
     conf: dict[str, str] = {
         "spark.app.name": app_name,
@@ -193,6 +226,9 @@ def get_spark_session(
         settings, app_name=app_name, run_id=run_id, extra=extra_conf
     ).items():
         builder = builder.config(key, value)
+    if settings.env == "databricks":
+        # Serverless: the session exists and exposes no SparkContext (Spark Connect).
+        return builder.getOrCreate()
     if settings.master:
         builder = builder.master(settings.master)
     if settings.effective_catalog in ("hive", "glue"):
