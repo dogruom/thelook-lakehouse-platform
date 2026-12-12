@@ -9,6 +9,8 @@ The job reads a whole Bronze table (one Delta snapshot, not a stream) and splits
 * ``_parse_error`` set: stays in Bronze only, counted as ``parse_errors`` (parse failures are not
   contract failures);
 * a row failing any rule of :mod:`lakehouse.quality.rules`: becomes a DLQ row;
+* ``_raw_value`` = the redaction marker (audited erasure, W6.D31): counted as ``erased_rows`` and
+  never judged or written to the DLQ (their payload is NULL by design);
 * otherwise: ``valid_rows`` (Silver picks those up later; this job does not copy them).
 
 DLQ rows carry codes and counts only, never payload values (PII). ``_bronze_ref`` is the Bronze
@@ -24,7 +26,7 @@ fails the job, exit 1). They are independent of how the counts were built: (a) t
 after minus before equals ``dlq_inserted`` (the MERGE's own metric); (b) every deduplicated
 rejected row is present in the DLQ table (anti-join on ``_dlq_id`` and ``brand_id <=>``, 0
 ``dlq_missing``); (c) ``dlq_inserted <= rejected_rows``. The arithmetic identity ``rows_read ==
-parse_errors + valid_rows + rejected_rows + rejected_duplicates`` is only a sanity term (true by
+parse_errors + valid_rows + rejected_rows + rejected_duplicates + erased_rows`` is only a sanity term (true by
 construction of one aggregate). ``rejected_duplicates`` = extra copies of an already rejected
 ``_dlq_id`` inside this run; ``bronze_duplicate_rows`` = ``rows_read - distinct _source_ref`` over
 all of Bronze (after a full checkpoint-loss re-read it equals the number of re-read refs).
@@ -50,6 +52,7 @@ from typing import TYPE_CHECKING, Any
 from lakehouse.common.brand_key import brand_key
 from lakehouse.common.jobs import SparkJob
 from lakehouse.common.logging import get_logger
+from lakehouse.common.redaction import erased_mask
 from lakehouse.common.tables import (
     CATALOG_TABLES,
     ResolvedTable,
@@ -162,11 +165,13 @@ def _gate_table(
     source_table = f"bronze.{table}"
     checked = apply_rules(read_delta(spark, bronze), RULES_BY_TABLE[table]())
     failing = F.size("_rejection_codes") > 0
+    erased = erased_mask()  # redacted by audited erasure (W6.D31): never re-judged, never gated
     totals = checked.agg(
         F.count(F.lit(1)).alias("rows_read"),
-        F.count(F.when(F.col("_parse_error").isNotNull(), 1)).alias("parse_errors"),
-        F.count(F.when(F.col("_parse_error").isNull() & ~failing, 1)).alias("valid"),
-        F.count(F.when(F.col("_parse_error").isNull() & failing, 1)).alias("rejected"),
+        F.count(F.when(erased, 1)).alias("erased"),
+        F.count(F.when(~erased & F.col("_parse_error").isNotNull(), 1)).alias("parse_errors"),
+        F.count(F.when(~erased & F.col("_parse_error").isNull() & ~failing, 1)).alias("valid"),
+        F.count(F.when(~erased & F.col("_parse_error").isNull() & failing, 1)).alias("rejected"),
         F.count(F.when(F.col("_source_ref").isNull(), 1)).alias("null_refs"),
         F.countDistinct("_source_ref").alias("distinct_refs"),
     ).first()
@@ -179,7 +184,7 @@ def _gate_table(
         )
     rows_read = int(totals["rows_read"])
     rejected = (
-        dlq_rows(checked, source_table, run_id)
+        dlq_rows(checked.where(~erased), source_table, run_id)
         .dropDuplicates(["_dlq_id"])
         .persist(StorageLevel.MEMORY_AND_DISK)
     )
@@ -190,14 +195,22 @@ def _gate_table(
         rejected.unpersist()
 
     rejected_duplicates = int(totals["rejected"]) - counts["rejected_rows"]
-    parts = int(totals["parse_errors"]) + int(totals["valid"]) + int(totals["rejected"])
+    parts = (
+        int(totals["parse_errors"])
+        + int(totals["valid"])
+        + int(totals["rejected"])
+        + int(totals["erased"])
+    )
     if parts != rows_read:  # sanity term only: true by construction of the aggregate
-        problems.append(f"rows_read={rows_read} != parse_errors + valid_rows + rejected ({parts})")
+        problems.append(
+            f"rows_read={rows_read} != parse_errors + valid_rows + rejected + erased_rows ({parts})"
+        )
     record = {
         "dlq_path": dlq_path,
         "rows_read": rows_read,
         "parse_errors": int(totals["parse_errors"]),
         "valid_rows": int(totals["valid"]),
+        "erased_rows": int(totals["erased"]),
         "rejected_rows": counts["rejected_rows"],
         "rejected_duplicates": rejected_duplicates,
         "dlq_inserted": counts["dlq_inserted"],

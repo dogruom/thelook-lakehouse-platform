@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any
 from lakehouse.common.jobs import SparkJob
 from lakehouse.common.logging import get_logger
 from lakehouse.common.pii import load_pii_key
+from lakehouse.common.redaction import exclude_erased
 from lakehouse.common.tables import (
     CATALOG_TABLES,
     delta_exists_at_location,
@@ -195,14 +196,17 @@ def start_query(
 
     def on_batch(batch_df: DataFrame, batch_id: int) -> None:
         _log.info("silver_customers.batch_started", batch_id=batch_id)
-        bronze = spark.read.format("delta").load(bronze_path)
+        bronze = exclude_erased(spark.read.format("delta").load(bronze_path))
         counts = process_batch(spark, batch_df, bronze, silver_path, key, datetime.now(UTC))
         counters.record(batch_id, counts.as_dict())
         counters.add(counts)
         _log.info("silver_customers.batch", batch_id=batch_id, **counts.as_dict())
 
     source = (
-        spark.readStream.format("delta").option("maxFilesPerTrigger", max_files).load(bronze_path)
+        spark.readStream.format("delta")
+        .option("maxFilesPerTrigger", max_files)
+        .option("skipChangeCommits", "true")  # audited erasure UPDATEs Bronze; by design (W6.D31)
+        .load(bronze_path)
     )
     query = (
         source.writeStream.queryName(QUERY_NAME)

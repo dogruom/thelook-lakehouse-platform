@@ -45,6 +45,7 @@ from hashlib import sha256
 from typing import TYPE_CHECKING
 
 from lakehouse.common.pii import pii_key_broadcast
+from lakehouse.common.redaction import exclude_erased
 from lakehouse.quality.rules import apply_rules, cdc_rules
 from lakehouse.silver.customers import (
     FULL_KEY,
@@ -169,7 +170,7 @@ def affected_keys(batch: DataFrame) -> DataFrame:
     """Distinct ``(brand_id, customer_id)`` of the batch's valid rows (parse-ok, contract-valid)."""
     from pyspark.sql import functions as F
 
-    parsed = batch.where(F.col("_parse_error").isNull())
+    parsed = exclude_erased(batch).where(F.col("_parse_error").isNull())
     checked = apply_rules(parsed, cdc_rules())
     return checked.where(is_valid()).select(*KEY).distinct()
 
@@ -189,7 +190,7 @@ def rebuild_history(
     from pyspark.sql import Window
     from pyspark.sql import functions as F
 
-    parsed = bronze_df.where(F.col("_parse_error").isNull())
+    parsed = exclude_erased(bronze_df).where(F.col("_parse_error").isNull())
     history = apply_rules(parsed.join(F.broadcast(keys_df), KEY, "left_semi"), cdc_rules())
     valid = history.where(is_valid())
 

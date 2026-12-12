@@ -27,6 +27,7 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -182,6 +183,25 @@ def existing_app_zip(repo_root: Path, dist_dir: Path) -> Path | None:
 # ---- command and pre-flight ------------------------------------------------------------------
 
 
+_ENV_NAME = re.compile(r"^[A-Z_][A-Z0-9_]{0,63}$")
+
+
+def _env_passthrough(job_args: Sequence[str]) -> list[str]:
+    """``["-e", NAME]`` for ``--customer-id-env NAME`` (name only; the value stays in the env)."""
+    args = list(job_args)
+    for i, arg in enumerate(args):
+        name = None
+        if arg == "--customer-id-env" and i + 1 < len(args):
+            name = args[i + 1]
+        elif arg.startswith("--customer-id-env="):
+            name = arg.split("=", 1)[1]
+        if name is not None:
+            if not _ENV_NAME.match(name):
+                raise SystemExit("--customer-id-env must name an env var ([A-Z_][A-Z0-9_]*)")
+            return ["-e", name]
+    return []
+
+
 def build_submit_command(
     job: str,
     job_args: Sequence[str],
@@ -191,11 +211,17 @@ def build_submit_command(
     container: str = CONTAINER,
     master: str = MASTER,
 ) -> list[str]:
-    """The ``docker exec ... spark-submit`` command line (no env passthrough, no secrets)."""
+    """The ``docker exec ... spark-submit`` command line (no secrets on it).
+
+    The only env passthrough is the variable named by ``--customer-id-env`` (erasure, W6.D31):
+    ``docker exec -e NAME`` forwards the host value by name, so the subject id never appears on
+    any command line or in ``ps``.
+    """
     remote = PurePosixPath(REMOTE_DIST)
     return [
         "docker",
         "exec",
+        *_env_passthrough(job_args),
         container,
         "/opt/spark/bin/spark-submit",
         "--master",

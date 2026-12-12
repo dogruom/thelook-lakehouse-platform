@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 from lakehouse.common.jobs import SparkJob
 from lakehouse.common.logging import get_logger
+from lakehouse.common.redaction import exclude_erased
 from lakehouse.common.tables import (
     CATALOG_TABLES,
     delta_exists_at_location,
@@ -205,7 +206,7 @@ def start_query(
         counts = process_orders_batch(
             spark,
             batch_df,
-            read(BRONZE_TABLE),
+            exclude_erased(read(BRONZE_TABLE)),
             read(CUSTOMERS_TABLE),
             read(PRODUCTS_TABLE),
             paths[ORDERS_TABLE],
@@ -221,6 +222,7 @@ def start_query(
     source = (
         spark.readStream.format("delta")
         .option("maxFilesPerTrigger", max_files)
+        .option("skipChangeCommits", "true")  # audited erasure UPDATEs Bronze; by design (W6.D31)
         .load(paths[BRONZE_TABLE])
     )
     query = (

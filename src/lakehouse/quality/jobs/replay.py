@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any
 
 from lakehouse.common.jobs import SparkJob
 from lakehouse.common.logging import get_logger
+from lakehouse.common.redaction import exclude_erased
 from lakehouse.common.tables import (
     CATALOG_TABLES,
     delta_exists_at_location,
@@ -144,7 +145,8 @@ def replay_orders(
                 "dlq_updated": 0,
             }
         bronze_rows = (
-            bronze.alias("b")
+            exclude_erased(bronze)
+            .alias("b")
             .join(
                 candidates.alias("c"),
                 (F.col("b.brand_id") == F.col("c.brand_id"))

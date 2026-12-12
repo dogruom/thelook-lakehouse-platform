@@ -214,7 +214,10 @@ def start_query(
         _log.info("silver_clickstream.batch", batch_id=batch_id, **counts.as_dict())
 
     source = (
-        spark.readStream.format("delta").option("maxFilesPerTrigger", max_files).load(bronze_path)
+        spark.readStream.format("delta")
+        .option("maxFilesPerTrigger", max_files)
+        .option("skipChangeCommits", "true")  # audited erasure UPDATEs Bronze; by design (W6.D31)
+        .load(bronze_path)
     )
     query = (
         source.writeStream.queryName(QUERY_NAME)
