@@ -205,6 +205,17 @@ SUBJECT_REFS_PREFIX = "subject_refs_"
 RAW_MATCH = "t._raw_value rlike s.raw_pattern"
 
 
+def pending_condition(action: TableAction) -> str:
+    """``t.*`` rows of ``action`` that still differ from their redacted value (null-safe).
+
+    Silver keeps the tombstone key, so a later request for the same subject matches the already
+    redacted rows again; without this guard the MERGE would rewrite them and commit a new version.
+    """
+    if not action.set_clause:
+        raise ErasureRequestError(f"{action.table_name}: no SET clause")
+    return " OR ".join(f"NOT (t.{col} <=> {expr})" for col, expr in action.set_clause.items())
+
+
 def _bronze_predicate(table: str) -> str:
     groups = [RAW_MATCH, "t.customer_id = s.customer_id"]
     if table == "raw_customers":

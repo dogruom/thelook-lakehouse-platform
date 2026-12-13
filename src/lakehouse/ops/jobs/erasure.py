@@ -49,6 +49,7 @@ from lakehouse.ops.erasure import (
     TableAction,
     build_plan,
     erasure_log_schema,
+    pending_condition,
     raw_pattern,
     subject_key,
     unattributable_group,
@@ -437,14 +438,10 @@ class _Run:
         ref = _ref(table)
         unattributable = self._unattributable(table) if action.layer == "bronze" else 0
         if not self.apply:
-            row = self.spark.sql(
-                f"SELECT count(*) AS n FROM {ref} AS t JOIN {self._source(action)} AS s "
-                f"ON {action.predicate}"
-            ).first()
             version = _version(self.spark, ref)
             return self._entry(
                 action,
-                rows=int(row["n"]) if row is not None else 0,
+                rows=self._pending(action, ref),
                 unattributable=unattributable,
                 before=version,
                 after=version,
@@ -466,6 +463,10 @@ class _Run:
         before = _version(self.spark, ref)
         if before != versions0[name]:
             raise ErasureError(f"{name}: concurrent writer detected, re-run")
+        if self._pending(action, ref) == 0:  # already redacted: no MERGE, no commit
+            return self._entry(
+                action, unattributable=unattributable, before=before, after=before, status="NOOP"
+            )
         self.spark.conf.set(TAG_CONF, self.tag)
         try:
             self.spark.sql(self._statement(action, ref))
@@ -488,6 +489,14 @@ class _Run:
             status="APPLIED" if after != before else "NOOP",
         )
 
+    def _pending(self, action: TableAction, ref: str) -> int:
+        """Matched rows that the MERGE would still change (the dry-run count)."""
+        row = self.spark.sql(
+            f"SELECT count(*) AS n FROM {ref} AS t JOIN {self._source(action)} AS s "
+            f"ON {action.predicate} WHERE {pending_condition(action)}"
+        ).first()
+        return int(row["n"]) if row is not None else 0
+
     @staticmethod
     def _source(action: TableAction) -> str:
         """The MERGE source view: subject refs of a Bronze table (DLQ) or the one-row subject."""
@@ -498,7 +507,7 @@ class _Run:
         sets = ", ".join(f"t.{col} = {expr}" for col, expr in action.set_clause.items())
         return (
             f"MERGE INTO {ref} AS t USING {self._source(action)} AS s ON {action.predicate} "
-            f"WHEN MATCHED THEN UPDATE SET {sets}"
+            f"WHEN MATCHED AND ({pending_condition(action)}) THEN UPDATE SET {sets}"
         )
 
     def _register_subject(self) -> None:

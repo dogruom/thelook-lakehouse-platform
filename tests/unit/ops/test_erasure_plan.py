@@ -25,6 +25,7 @@ from lakehouse.ops.erasure import (
     ErasureRequestError,
     Subject,
     build_plan,
+    pending_condition,
     quote_literal,
     raw_match_group,
     raw_pattern,
@@ -371,6 +372,19 @@ def test_no_core_predicate_or_set_clause_carries_the_subject(customer: str) -> N
             assert quote_literal(customer) not in text, (action.table, text)
             assert pattern not in text and "\\Q" not in text, (action.table, text)
             assert quote_literal(BRAND) not in (action.predicate or ""), action.table
+
+
+@pytest.mark.parametrize("customer", [CUSTOMER, "x' OR 1=1 --"])
+def test_pending_condition_is_a_null_safe_difference_on_every_set_column(customer: str) -> None:
+    """A re-run on already redacted rows matches nothing, so the MERGE commits no new version."""
+    for action in build_plan(Subject(BRAND, customer)):
+        if not action.set_clause:
+            with pytest.raises(ErasureRequestError):
+                pending_condition(action)
+            continue
+        terms = pending_condition(action).split(" OR ")
+        assert terms == [f"NOT (t.{c} <=> {e})" for c, e in action.set_clause.items()]
+        assert customer not in pending_condition(action), action.table
 
 
 def test_dlq_merge_actions_name_their_bronze_source_and_set_the_erased_flags() -> None:

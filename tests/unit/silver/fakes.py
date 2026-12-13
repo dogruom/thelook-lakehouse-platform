@@ -63,7 +63,9 @@ class Reader:
 
     def load(self, path: str) -> Any:
         self.loads.append(path)
-        return type("Src", (), {"writeStream": self.stream, "path": path})()
+        # no ``_raw_value`` column: ``exclude_erased`` returns the source unchanged (the filter
+        # itself is covered by tests/spark/test_erasure_exclusions.py)
+        return type("Src", (), {"writeStream": self.stream, "path": path, "columns": []})()
 
 
 class FakeSpark:

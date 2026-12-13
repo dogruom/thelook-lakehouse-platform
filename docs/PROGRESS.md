@@ -13,7 +13,7 @@
 
 ## Current State
 
-- **Updated**: 2026-12-12 (W6 autonomous session; owner asked to stop heavy local runs) · **Branches**: `main` @ `ec0fa66` → `feat/w4-d24-e2e-contracts` (PR #19, M2) → `feat/w5-aws-foundation` (PR #20) → `feat/w6` (this session, stacked on #20)
+- **Updated**: 2026-12-14 (CI failure fixes on `feat/w6`; earlier: 2026-12-12 W6 autonomous session) · **Branches**: `main` @ `ec0fa66` → `feat/w4-d24-e2e-contracts` (PR #19, M2) → `feat/w5-aws-foundation` (PR #20) → `feat/w6` (this session, stacked on #20)
 - **Last delivered**: W6 offline work — erasure `bbcb5df` (D-113; W6.D31.2 ✅), Databricks bundle/UC SQL/dbt target `ee23cf8` (D-111), OPTIMIZE measurement `4d8c253` (W6.D33.3 ✅, D-112), ADR pass `4d19ecf`, README/portfolio/M3 demo runbook `f163d18`. Full-history gitleaks clean (145 commits).
 - **Unfinished**: W6.D31.1 integration evidence (run in the GitHub `integration` workflow, not locally); README re-audit after fixes (W6.D34.2); existing Spark suites for dlq_gate/replay/silver not re-run after the erasure edits; everything cloud (W5 AWS evidence, W6.D32–D33 Databricks run, W6.D35.3); M2 release (W4.D24.1 `land`, learning gates, `v0.2.0`).
 - **Tests & results**: unit erasure/HMAC/passthrough 128 passed, ruff + mypy (87 files) + import-linter 2 kept (2026-12-12 @ `bbcb5df`); Spark erasure exclusions 9 passed; full unit suite last green in CI 44383228612 (2001 passed, 82.25 %) — re-run pending in CI on `feat/w6`.
@@ -21,7 +21,8 @@
 - **Stack**: all compose services **stopped** 2026-12-12 at the owner's request (CPU). Start with `docker compose --profile core up -d` only when a local Spark run is needed.
 - **Decisions to remember**: D-111 (Databricks config-only profile; PII broadcast likely unsupported on serverless — record, do not work around), D-112 (benchmarks on scratch copies, 3 runs), D-113 (erasure design).
 - **Risks / blockers**: erasure not integration-verified; the local machine cannot run the long Spark/integration suites while the owner works — use GitHub Actions; cloud claims all pending.
-- **Next task**: (1) push `feat/w6`, dispatch the `integration` workflow, record the erasure result; (2) owner's 2–3-day finalisation plan (M2 release → AWS cloud day → Databricks run → clean-machine run → M3 review, `v1.0.0`).
+- **CI 2026-12-12**: `ci` unit job hung at 72 % (test stub `Perm` iterated forever via `__getitem__` inside `exclude_erased`; 8 more stale unit tests and coverage 78.7 % behind it); `integration` 4 erasure failures (see W6.D31.1). Fixed locally 2026-12-14: unit 2222 passed, coverage 81.46 %, ruff/mypy/import-linter clean.
+- **Next task**: (1) push the fixes, re-run `ci` + `integration`, record the erasure result; (2) owner's 2–3-day finalisation plan (M2 release → AWS cloud day → Databricks run → clean-machine run → M3 review, `v1.0.0`).
 - **Next mode**: CI-first verification (no heavy local runs); owner days = direct, coordinator records evidence.
 - **Autonomous run**: not started (setup on `chore/autonomous-run`, D-041/D-042)
 ---
@@ -357,7 +358,7 @@ Evidence:
 ### Week 6
 | ID | Task | Acceptance | Verify | Status |
 |---|---|---|---|---|
-| W6.D31.1 | Erasure CLI + log | rewrite subject in Bronze/Silver/Gold; `ops.erasure_log` | `pytest tests/integration/test_erasure.py -q` | 🔄 `bbcb5df` (D-113): code + `ops.erasure_log`; unit 128 passed, Spark `test_erasure_exclusions.py` 9 passed (621 s); `tests/integration/test_erasure.py` **not passed yet** — local runs never got past the test-world setup (zip-schema bug, fixed; then Spark job timeouts, exit 124, on an overloaded host). Next: `integration` workflow on GitHub |
+| W6.D31.1 | Erasure CLI + log | rewrite subject in Bronze/Silver/Gold; `ops.erasure_log` | `pytest tests/integration/test_erasure.py -q` | 🔄 `bbcb5df` (D-113): code + `ops.erasure_log`; unit 128 passed, Spark `test_erasure_exclusions.py` 9 passed (621 s); `tests/integration/test_erasure.py` **not passed yet** — local runs never got past the test-world setup (zip-schema bug, fixed; then Spark job timeouts, exit 124, on an overloaded host). CI `integration` 48994361151 (2026-12-12): 147 passed, **4 failed** — 3 test defects (re-run compared with post-pipeline versions, Gold log count, column name `raw_pattern#2` taken for the pattern value) and 1 job defect (a new request re-committed Silver tombstone rows; fixed by D-114). Re-run pending |
 | W6.D31.2 | Erasure caveats | time travel, VACUUM retention, Kafka retention documented; ADR-0003 updated | file review | ✅ `bbcb5df` — file review 2026-12-12: ADR-0003 erasure section + [privacy-erasure runbook](runbooks/privacy-erasure.md) cover time travel (old versions readable), `VACUUM` retention (not erasure), Kafka topic retention, checkpoints, landing files and copies outside the lakehouse; ADR status conditional on W6.D31.1 |
 | W6.D32.1 | Unity Catalog by hand (owner) | catalog, schemas, volume, tenant group + grants; lineage explored | screenshots + notes | ⏳ |
 | W6.D32.2 | Grants as code | same grants as SQL in the bundle | `databricks bundle validate` | 🔄 SQL `databricks/sql/01_catalog_schemas_volumes.sql`, `02_grants_brand_alpha.sql` + bundle jobs `uc_setup`/`uc_grants` (`ee23cf8`); offline only — `databricks bundle validate` needs the owner's workspace (OWNER_ACTIONS 9) |

@@ -31,6 +31,11 @@ class Perm:
     def __getitem__(self, _k: Any) -> Perm:
         return Perm(f"{self._label}[]")
 
+    def __iter__(self) -> Any:
+        # Without this, ``x in perm`` / ``list(perm)`` falls back to ``__getitem__`` with
+        # 0, 1, 2, ... and never ends (a unit run hung in CI): fail loudly instead.
+        raise TypeError(f"{self!r} is not iterable; stub the attribute explicitly")
+
     def __repr__(self) -> str:
         return f"<Perm {self._label}>"
 

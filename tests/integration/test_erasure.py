@@ -259,6 +259,7 @@ class Erasure:
     v_dry: dict[str, int | None] = field(default_factory=dict)  # after the dry run
     v_bump: dict[str, int | None] = field(default_factory=dict)
     v_crash: dict[str, int | None] = field(default_factory=dict)
+    v_final: dict[str, int | None] = field(default_factory=dict)
     v_rerun: dict[str, int | None] = field(default_factory=dict)
     v_new: dict[str, int | None] = field(default_factory=dict)
     refusals: dict[str, Result] = field(default_factory=dict)
@@ -526,6 +527,7 @@ def env(  # noqa: PLR0915 (one linear scenario)
             e.v_crash = _versions(namespace)
             e.log_crash = _log(e, "log_crash")
         e.final = _erasure(_args(namespace, REQUEST, **apply_args))
+        e.v_final = _versions(namespace)
         e.log_core = _log(e, "log_core")
         e.after, e.dirs_after = _snap(e, "after")
         e.subject_key = expected_subject_key(ALPHA, S_ID)
@@ -900,8 +902,9 @@ def test_the_customer_id_is_never_in_the_job_logs(env: Erasure) -> None:
 
 def test_rerun_with_the_same_request_id_is_idempotent(env: Erasure) -> None:
     assert env.rerun is not None and env.rerun.code == 0, env.rerun.out[-1500:]
-    final = {t: remote_version(layer, t, env.namespace) for layer, t in CORE}
-    assert env.v_rerun == final
+    # Compared with the versions right after the apply, not with the current ones: the
+    # fixture runs the pipeline (dlq_gate, bronze_stream, Silver) after the re-runs.
+    assert env.v_final and env.v_rerun == env.v_final
     assert len(env.log_rerun) == len(env.log_core) == 11  # no new rows
     assert multiset(env.log_rerun) == multiset(env.log_core)
     for _layer, table in CORE:  # versions did not move relative to the post-apply snapshots
@@ -1009,7 +1012,8 @@ def test_verify_gold_clean_seed_is_verified_clean_and_only_the_brand_is_checked(
 ) -> None:
     assert env.gold_clean is not None and env.gold_clean.code == 0, env.gold_clean.out[-1500:]
     gold = _by_table(env.log_gold, "verify-gold")
-    assert len(gold) == 7 and len(env.log_gold) == 11 + 7
+    # the namespace's log also holds the 11 + 11 core rows of REQUEST and REQUEST_NEW
+    assert len(gold) == 7 and len(env.log_gold) == len(env.log_new) + 7
     assert {n.split(".")[-1] for n in gold} == set(GOLD_MODELS)
     assert {r["status"] for r in gold.values()} == {"VERIFIED_CLEAN"}  # BETA/other rows ignored
     assert all(r["rows_rewritten"] == 0 for r in gold.values())
@@ -1062,10 +1066,9 @@ def test_the_jobs_own_delta_commits_do_not_contain_the_subject(env: Erasure) -> 
             commit = env.dirs_after[table] / "_delta_log" / f"{version:020d}.json"
             text = commit.read_text(encoding="utf-8")
             assert S_ID not in text, (table, version)
-            assert "\\Q" not in text and "raw_pattern" not in text.replace("s.raw_pattern", ""), (
-                table,
-                version,
-            )
+            # The MERGE condition names the source column (``raw_pattern#2`` in the resolved
+            # plan); the pattern value (``\\Q<id>\\E``) must never appear.
+            assert "\\Q" not in text and "\\E" not in text, (table, version)
             assert not any(needle in text for needle in SUBJECT_PII), (table, version)
             checked += 1
     assert checked >= 10  # every core table but order_items (and possibly a NOOP) was committed
