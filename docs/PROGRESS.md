@@ -52,7 +52,7 @@ Result: every day in v9 has a deliverable, a verification command and a Done-whe
 ```
 M1 (D1–D12)   [████████████████████] 37 / 37
 M2 (D13–D24)  [███████████████████░] 35 / 37
-M3 (D25–D36)  [████░░░░░░░░░░░░░░░░]  7 / 36
+M3 (D25–D36)  [████░░░░░░░░░░░░░░░░]  8 / 36
 ```
 
 ## Pre-M1 (completed before this plan)
@@ -367,12 +367,12 @@ Evidence:
 | W6.D33.2 | AI/BI dashboard | Customer 360 / RFM dashboard | screenshot | 🔄 dashboard draft `databricks/dashboards/customer_360_rfm.lvdash.json` (`ee23cf8`); screenshot needs the workspace |
 | W6.D33.3 | Table layout note | local OPTIMIZE before/after (measured) + Liquid Clustering vs Z-Order | `docs/benchmarks.md` | ✅ `4d8c253` (D-112): `submit_job.py table_layout` `job.succeeded` in 1219 s on scratch copies (live tables only read); Bronze clickstream 12 → 2 files, median 183,790 → 796,661 B; Silver already 1 file; OPTIMIZE p50 12.7 s vs ZORDER 32.2 s — [benchmarks.md](benchmarks.md). Deviation: 3 measured runs (Charter §8 asks 5); Liquid Clustering section qualitative, not measured |
 | W6.D34.1 | Clean-machine run | fresh clone → e2e, timed; gaps fixed | timing record | ⏳ |
-| W6.D34.2 | README rewrite | verified features only, evidence links, implemented-architecture diagram | auditor PASS | 🔄 rewritten `f163d18`; evidence-auditor 2026-12-12 FAIL (benchmark evidence missing from PROGRESS, 3 wording drifts) → fixed in the W6 records commit; re-audit pending |
+| W6.D34.2 | README rewrite | verified features only, evidence links, implemented-architecture diagram | auditor PASS | 🔄 rewritten `f163d18`, status panel `61ce500`; evidence-auditor 2026-12-12 FAIL → fixed `de189fd`; re-audit 2026-12-15 FAIL (3 citation/range mismatches, 2 unsupported phrases) → fixed `19d412e`; final audit at the M3 checkpoint after the `FINAL` fill-in |
 | W6.D35.1 | ADRs + portfolio narrative | ADR-0002…0012 final; PORTFOLIO_NOTES final | file review | 🔄 consistency pass `4d19ecf` (ADR-0001/0002/0004–0011), ADR-0012 as-built `f163d18`; ADR-0003 with W6.D31; PORTFOLIO_NOTES `f163d18`. Final once cloud evidence exists |
 | W6.D35.2 | Final regression | all suites + CI green | outputs | ⏳ |
 | W6.D35.3 | Final AWS cycle | apply → deploy-and-run → verify → destroy; total spend | run link + spend | ⏳ merged with the W5 cloud day into one AWS cycle on `main` (D-115; OWNER_ACTIONS "Finalizasyon planı" Gün 2) |
 | W6.D36.1 | M3 review + `v1.0.0` | reviewer APPROVE, auditor PASS, tag (owner) | `checkpoint milestone M3` | ⏳ |
-| W6.D36.2 | Public-repo readiness | full-history gitleaks clean; LICENSE; secret scanning on when public | scan output | 🔄 MIT `LICENSE` added 2026-12-15 (owner choice); full-history gitleaks clean 2026-12-12 (pre-commit gitleaks v8.30.1, `gitleaks git --log-opts=--all`: 145 commits, no leaks; CI job `secret scan` success in 49170207738); repo public, secret scanning + push protection on. ✅ once the LICENSE commit's CI is green |
+| W6.D36.2 | Public-repo readiness | full-history gitleaks clean; LICENSE; secret scanning on when public | scan output | ✅ `3c56adb` MIT `LICENSE` (owner choice 2026-12-15); CI [49571131566](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49571131566) @ `61ce500` success incl. job `secret scan (gitleaks, full history)`; local full-history gitleaks 2026-12-12: 145 commits, no leaks; repo public, secret scanning + push protection on |
 | W6.D36.3 | Retrospective | what worked, what to change | file review | ⏳ |
 
 **Evidence**: _—_ · **M3 checkpoint**: _not run_
