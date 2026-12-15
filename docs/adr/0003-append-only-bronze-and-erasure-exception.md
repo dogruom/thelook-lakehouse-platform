@@ -1,18 +1,16 @@
 # ADR-0003: Append-only Bronze and the erasure exception
 
 - **Status:** Accepted for the append-only rules (W3.D18, 2026-11-11). Accepted for the erasure procedure
-  (W6.D31, 2026-12-12), conditional on the integration evidence below.
+  (W6.D31, 2026-12-12), integration evidence below.
 - **Date:** 2026-11-11 (erasure section updated 2026-12-12)
 - **Related:** Charter §3 invariant 1 and the privacy controls; ADR-0006 (restart, replay,
   checkpoint loss); D-047 (stable parse codes), D-057 (re-reads), D-062 (DLQ envelope),
   D-071 (file Bronze), D-072 (reconciliation terms), D-075 (PII key); operator reference:
   [privacy-erasure runbook](../runbooks/privacy-erasure.md)
 - **Evidence:** `tests/integration/test_erasure.py` — result recorded in PROGRESS W6.D31.1
-  — **not yet recorded (2026-12-12)**: unit (plan, CLI, HMAC, env passthrough) and the Spark exclusion suite
-  (9 passed) are green; the local integration runs did not get past the test-world setup (an earlier
-  schema-from-zip bug, fixed in D-113, then Spark job timeouts on an overloaded host). The suite runs next
-  in the `integration` workflow (GitHub Actions). Until it passes, the procedure is implemented and
-  unit/Spark-tested, not integration-verified.
+  — CI `integration` [49170207576](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576)
+  @ `f77d7dc` (2026-12-14): 151 passed, 0 failed, none of the skips in `test_erasure.py`; re-run
+  idempotency fixed in D-114.
 
 ## Context
 Bronze is the only place where every message or landed line is kept as it arrived. Every later

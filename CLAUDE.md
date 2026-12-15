@@ -3,7 +3,7 @@
 Portfolio-grade, local-first data platform: synthetic multi-tenant CRM events → Kafka (KRaft) →
 Spark Structured Streaming → Delta Lake (Bronze/DLQ/Silver) → dbt Gold; Airflow 3; Terraform +
 AWS Glue on AWS; bounded Databricks Free Edition track. Owner: Ömer Faruk Doğru (Senior Data / Analytics Engineer, Berlin).
-Status (2026-12-12): **M1 released (`v0.1.0`); M2 code-complete, release pending the owner (PR #19, `v0.2.0`); M3 in progress: AWS and Databricks code built offline only, nothing applied or run in a cloud; erasure in progress.** Authoritative: [docs/PROGRESS.md](docs/PROGRESS.md) `Current State`.
+Status (2026-12-15): **M1 released (`v0.1.0`); M2 code-complete, release pending the owner (PR #19, `v0.2.0`); M3: erasure verified in CI, AWS and Databricks code built offline only (owner's 3-day finalisation plan in OWNER_ACTIONS).** Authoritative: [docs/PROGRESS.md](docs/PROGRESS.md) `Current State`.
 
 ## Session protocol
 - **"Start today's task" / "Bugünün görevine başla":** read `Current State` and the named next

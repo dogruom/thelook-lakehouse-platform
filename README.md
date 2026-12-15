@@ -1,81 +1,107 @@
 # Multi-Tenant CRM Lakehouse Platform
 
-[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat&logo=python&logoColor=white)](https://www.python.org/)
-[![Apache Spark](https://img.shields.io/badge/Apache_Spark-3.5.9-E25A1C?style=flat&logo=apachespark&logoColor=white)](https://spark.apache.org/)
-[![Delta Lake](https://img.shields.io/badge/Delta_Lake-OSS_3.3-003366?style=flat&logo=delta&logoColor=white)](https://delta.io/)
-[![dbt](https://img.shields.io/badge/dbt-Gold_layer-FF694B?style=flat&logo=dbt&logoColor=white)](https://www.getdbt.com/)
+> A local-first, multi-tenant streaming lakehouse (Kafka, Spark Structured Streaming, Delta Lake,
+> dbt, Airflow 3) built around **correctness under failure**: duplicates, out-of-order CDC, restarts
+> and cross-tenant leakage are proven by tests, not asserted. AWS and Databricks code exists but has
+> **not run in a cloud yet**.
 
-> A local-first, multi-tenant streaming lakehouse: Kafka, Spark Structured Streaming, Delta Lake
-> (Bronze / DLQ / Silver), dbt Gold, Airflow 3. The point of the project is **correctness under
-> failure** (duplicates, out-of-order CDC, late events, restarts, cross-tenant leakage), proven by
-> tests rather than asserted. AWS and Databricks code exists but has **never run in a cloud**.
+[![ci](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/ci.yml)
+[![integration](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/integration.yml/badge.svg)](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/integration.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Spark 3.5 / Delta 3.3](https://img.shields.io/badge/Spark_3.5_/_Delta_3.3-E25A1C?logo=apachespark&logoColor=white)](https://delta.io/)
+[![dbt](https://img.shields.io/badge/dbt-Gold_layer-FF694B?logo=dbt&logoColor=white)](https://www.getdbt.com/)
 
-> [!IMPORTANT]
-> **Status (2026-12-12).** M1 is released (`v0.1.0`). M2 is code-complete (35 of 37 tasks); it is
-> **not released**: PR #19 is open, and the full e2e run with `land`, the learning gates and
-> `v0.2.0` are pending the owner. M3 is in progress: the AWS code (W5) and the Databricks bundle
-> (W6) are built **offline only**; no AWS resource was ever applied and nothing has run on
-> Databricks. Privacy erasure is in progress, see [docs/runbooks/privacy-erasure.md](docs/runbooks/privacy-erasure.md).
-> Source of truth for every status: [docs/PROGRESS.md](docs/PROGRESS.md).
+## Project status
 
-> [!NOTE]
-> All data is fully synthetic (Faker + Pydantic v2, `src/lakehouse/generator/`). The entity model
-> is inspired by the *TheLook* e-commerce domain and reshaped into a multi-brand CRM event model.
+Source of truth: [docs/PROGRESS.md](docs/PROGRESS.md#current-state). Latest CI (commit `f77d7dc`):
+[`ci` run 49170207738](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207738) all jobs green, 2223 unit tests passed;
+[`integration` run 49170207576](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576) 151 passed, 14 skipped
+(8 Airflow-container tests, 5 dbt tenant tests without a dbt venv, 1 opt-in broker chaos),
+0 failed, including `tests/integration/test_erasure.py`.
 
----
+| Milestone | Scope | Status | Evidence |
+|---|---|---|---|
+| M1 | Streaming ingestion: generator, Kafka, Bronze, DLQ | ✅ 37/37, released `v0.1.0` | [PROGRESS M1](docs/PROGRESS.md#milestone-1--reliable-streaming-ingestion-) |
+| M2 | Correctness and analytics: CDC MERGE, SCD2, dbt Gold, Airflow | 🔄 35/37, release pending owner (`land` e2e run, learning gates, `v0.2.0`) | [PROGRESS M2](docs/PROGRESS.md#milestone-2--data-correctness--analytics-products-) |
+| M3 local | Audited erasure, local OPTIMIZE measurement | ✅ erasure integration-verified in CI | [integration run](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576), D-113, D-114 |
+| M3 AWS | Terraform, Glue 5.0 jobs, Athena / dbt-athena, OIDC deploy | ⏳ pending (owner run scheduled); code built and tested offline | [PROGRESS Week 5](docs/PROGRESS.md#week-5), `terraform test` 22 passed |
+| M3 Databricks | Asset Bundle, Unity Catalog SQL, dbt-databricks | ⏳ pending (owner run scheduled); code built and tested offline | [PROGRESS Week 6](docs/PROGRESS.md#week-6), [ADR-0012](docs/adr/0012-databricks-free-edition-track.md) |
 
-## 1. Purpose
-
-Scenario: a CRM / loyalty data platform serving several retail brands (tenants) from one shared
-lakehouse. Engineering questions it answers, each with its test evidence in section 4:
-
-- How do you turn at-least-once streams into idempotent tables?
-- How do you apply out-of-order CDC and keep SCD2 history?
-- How do you prevent cross-tenant leakage in shared tables, and prove the check can fail?
-- How do you quarantine bad records without losing them, and replay them?
-- What changes between local Spark, AWS Glue and Databricks serverless? (planned evidence)
-
-## 2. Implemented architecture and status
-
-Legend: **verified locally** = tests and run output in PROGRESS · **built, not run in the cloud** =
-code and offline tests only · **planned** = no code.
+Results dashboard (published after the final run).
+<!-- Enable after the final run: [Results dashboard](https://dogruom.github.io/thelook-lakehouse-platform/) -->
+<!-- FINAL: dashboard URL (GitHub Pages, workflow pages.yml) -->
+<!-- FINAL: v1.0.0 tag and M3 review result; also update the M2 row once v0.2.0 is tagged -->
 
 ```mermaid
 flowchart LR
-    GEN["Generator + Kafka producer<br/>verified locally"] --> KAFKA["Kafka 3.7 KRaft<br/>verified locally"]
-    GEN --> LAND["Landing files (orders, products)<br/>verified locally"]
-    KAFKA --> BRZ["Bronze (Delta, append-only)<br/>verified locally"]
+    GEN["Generator + manifest"] --> KAFKA["Kafka (KRaft)"]
+    GEN --> LAND["Landing files"]
+    KAFKA --> BRZ["Spark Bronze (Delta)"]
     LAND --> BRZ
-    BRZ --> GATE["Validation gate"]
-    GATE --> DLQ["DLQ + replay<br/>verified locally"]
-    BRZ --> SIL["Silver: CDC MERGE, SCD2, dedup, HMAC PII<br/>verified locally"]
+    BRZ --> DLQ["Validation gate / DLQ + replay"]
+    BRZ --> SIL["Spark Silver (Delta): CDC MERGE, SCD2"]
     DLQ -.replay.-> SIL
-    SIL --> GOLD["Gold (dbt-spark): Kimball marts, Customer 360, RFM<br/>verified locally"]
-    AF["Airflow 3 DAG: per-brand mapping, gates, alerts<br/>verified locally"] -.orchestrates.-> BRZ
-    AF -.dbt build.-> GOLD
-    SIL --> GLUE["AWS Glue 5.0 jobs + Terraform + Athena/dbt-athena + OIDC deploy<br/>built, not run in the cloud"]
-    SIL --> DBX["Databricks bundle + UC SQL + dbt-databricks<br/>built, not run in the cloud"]
-    ERA["Audited erasure<br/>in progress"] -.-> BRZ
+    SIL --> GOLD["dbt Gold: marts, Customer 360, RFM"]
+    AF["Airflow 3 orchestration"] -.-> BRZ
+    AF -.-> GOLD
+    SIL -.-> GLUE["AWS Glue + Athena<br/>code ready, run pending"]
+    SIL -.-> DBX["Databricks (UC + dbt)<br/>code ready, run pending"]
+    classDef pending stroke-dasharray: 5 5,fill:#f6f6f6
+    class GLUE,DBX pending
 ```
+
+Solid boxes run locally and are covered by tests; dashed boxes are built and tested offline only.
+
+<!-- FINAL: Glue run link and run id (deploy-and-run workflow) -->
+<!-- FINAL: Athena row counts vs local reconcile -->
+<!-- FINAL: Databricks job run link and dbt build result -->
+<!-- FINAL: total cloud spend (docs/cloud_runs.csv) and teardown proof -->
+
+### Verified highlights
+
+- **Tenant isolation**: id collisions across brands stay separate; a leaky-join detector flags a
+  crafted id-only join; dbt's `relationships` misses the leak that `relationships_by_brand` catches.
+  [test_tenant_isolation.py](tests/integration/test_tenant_isolation.py), [ADR-0005](docs/adr/0005-multi-tenant-isolation-and-partitioning.md)
+- **CDC ordering and SCD2**: stale, duplicate and late events never overwrite newer state; SCD2
+  history hashes identically for any arrival order.
+  [test_cdc_correctness.py](tests/integration/test_cdc_correctness.py), [test_scd2_history.py](tests/integration/test_scd2_history.py)
+- **DLQ and reconcile identity**: Bronze rows equal produced messages, and the DLQ set equals the
+  generator manifest's DLQ set exactly.
+  [test_dlq_reconciliation.py](tests/integration/test_dlq_reconciliation.py)
+- **Idempotent replay and rerun**: DLQ replay is idempotent; a SIGKILL mid-batch plus resubmit
+  yields the reference content.
+  [test_dlq_replay.py](tests/integration/test_dlq_replay.py), [test_idempotent_rerun.py](tests/integration/test_idempotent_rerun.py)
+- **Audited erasure** (privacy controls, not GDPR compliance): one subject is rewritten across
+  Bronze, DLQ and Silver with an `ops.erasure_log`, and new Delta commits carry no subject id or
+  predicate. Old table versions stay readable until retention plus `VACUUM`.
+  [test_erasure.py](tests/integration/test_erasure.py), [runbook](docs/runbooks/privacy-erasure.md), [ADR-0003](docs/adr/0003-append-only-bronze-and-erasure-exception.md)
+- **CI on GitHub**: lint, types, import boundaries, secret scan, unit tests and the `core`-profile
+  integration suite. [ci run](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207738), [integration run](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576)
+
+> All data is synthetic (Faker + Pydantic v2, `src/lakehouse/generator/`). The entity model is
+> inspired by the *TheLook* e-commerce domain, reshaped into a multi-brand CRM event model.
+> Scenario: one shared lakehouse serving several retail brands (tenants). Design intent:
+> [Charter](docs/PROJECT_CHARTER.md); local vs cloud: [LOCAL_VS_CLOUD](docs/LOCAL_VS_CLOUD.md).
+
+---
+
+## 1. Components
 
 | Component | Status | Code | Evidence |
 |---|---|---|---|
-| Local stack (Kafka, SeaweedFS, Spark 3.5.9 / Delta 3.3.3, PostgreSQL), smoke test | verified locally | [docker-compose.yml](docker-compose.yml), [smoke_test.py](scripts/smoke_test.py) | PROGRESS W1.D2 |
-| Contracts, deterministic generator with ground-truth manifest, keyed producer | verified locally | [contracts/](src/lakehouse/contracts/), [generator/](src/lakehouse/generator/) | PROGRESS W1.D3-D5 |
-| Kafka and file batch to Bronze, restart / checkpoint-loss behaviour | verified locally | [ingestion/](src/lakehouse/ingestion/) | PROGRESS W2.D8-D9, W3.D13 |
-| Validation gate, DLQ, replay | verified locally | [quality/](src/lakehouse/quality/) | PROGRESS W2.D10, W3 |
-| Silver CDC MERGE, SCD2, orders, products, reconciliation, tenant isolation | verified locally | [silver/](src/lakehouse/silver/) | PROGRESS Week 3 and W4.D20 Evidence |
-| dbt Gold and tenant-safe tests | verified locally | [dbt_project/](dbt_project/) | PROGRESS W4.D19-D21, D-089, D-095 |
-| Airflow 3 DAG, gates, alerts, backfill | verified locally (manual runs) | [dags/](dags/), [orchestration/](src/lakehouse/orchestration/) | PROGRESS W4.D22-D23 |
-| Terraform, Glue 5.0 jobs, dbt-athena, OIDC deploy workflow | built, not run in the cloud | [infra/terraform/](infra/terraform/), [scripts/cloud/](scripts/cloud/), [deploy-and-run.yml](.github/workflows/deploy-and-run.yml) | offline `terraform test` 22 passed, CI run 44383228612 |
-| Databricks bundle, Unity Catalog SQL, dbt-databricks target | built, not run in the cloud | [databricks/](databricks/) | commit `ee23cf8`, D-111; offline only |
-| Local `OPTIMIZE` / ZORDER file-layout measurement | verified locally | [table_layout.py](src/lakehouse/ops/jobs/table_layout.py) | commit `4d8c253`, [benchmarks](docs/benchmarks.md), D-112 |
-| Privacy erasure | in progress | | [privacy-erasure runbook](docs/runbooks/privacy-erasure.md) |
+| Local stack (Kafka, SeaweedFS, Spark 3.5.9 / Delta 3.3.3, PostgreSQL) | ✅ local | [docker-compose.yml](docker-compose.yml), [smoke_test.py](scripts/smoke_test.py) | PROGRESS W1.D2 |
+| Contracts, deterministic generator, keyed producer | ✅ local | [contracts/](src/lakehouse/contracts/), [generator/](src/lakehouse/generator/) | PROGRESS W1.D3-D5 |
+| Bronze (Kafka, files), DLQ gate, replay | ✅ local | [ingestion/](src/lakehouse/ingestion/), [quality/](src/lakehouse/quality/) | PROGRESS W2, W3 |
+| Silver CDC MERGE, SCD2, reconciliation, tenant isolation | ✅ local | [silver/](src/lakehouse/silver/) | PROGRESS Week 3, W4.D20 |
+| dbt Gold with tenant-safe tests | ✅ local | [dbt_project/](dbt_project/) | PROGRESS W4.D19-D21, D-089, D-095 |
+| Airflow 3 DAG: gates, alerts, backfill | ✅ local (manual runs) | [dags/](dags/), [orchestration/](src/lakehouse/orchestration/) | PROGRESS W4.D22-D23 |
+| Audited erasure | ✅ CI | [ops/](src/lakehouse/ops/) | [integration run 49170207576](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576), D-113, D-114 |
+| Local `OPTIMIZE` / ZORDER measurement | ✅ local | [table_layout.py](src/lakehouse/ops/jobs/table_layout.py) | `4d8c253`, [benchmarks](docs/benchmarks.md), D-112 |
+| Terraform, Glue 5.0 jobs, dbt-athena, OIDC deploy | built, not run in the cloud | [infra/terraform/](infra/terraform/), [scripts/cloud/](scripts/cloud/), [deploy-and-run.yml](.github/workflows/deploy-and-run.yml) | offline `terraform test` 22 passed |
+| Databricks bundle, UC SQL, dbt-databricks target | built, not run in the cloud | [databricks/](databricks/) | `ee23cf8`, D-111 |
 
-Design intent and scope tiers: [docs/PROJECT_CHARTER.md](docs/PROJECT_CHARTER.md). Local vs cloud
-differences: [docs/LOCAL_VS_CLOUD.md](docs/LOCAL_VS_CLOUD.md).
-
-## 3. Quickstart (local stack)
+## 2. Quickstart (local stack)
 
 Prerequisites: Docker Desktop with Compose v2 (about 10 GB for the Docker VM for the full chain),
 Python 3.11, Git.
@@ -109,12 +135,9 @@ docker compose --profile core --profile sql --profile orchestration stop
   `docker compose --profile tools run --rm spark-test pytest tests/spark -q`.
 - A timed clean-machine quickstart has **not** been measured yet.
 
-## 4. What is proven
+## 3. Evidence table
 
-Each row links to the test or record that proves it. Counts and dates are those in
-[PROGRESS Current State](docs/PROGRESS.md) (2026-11-18): unit 2001 passed, coverage 82.25 %
-(CI 44383228612); Spark 571 passed; integration CI 127 passed / 6 skipped (run 43580122008);
-`terraform test` 22 passed; `dbt build --select staging marts` PASS=149 (W4.D24.2).
+Each row links to the test or record that proves it. Other counts: Spark suite 571 passed (W5 gate); `terraform test` 22 passed; `dbt build --select staging marts` PASS=149 (W4.D24.2); see [PROGRESS](docs/PROGRESS.md#current-state).
 
 | Claim | Evidence |
 |---|---|
@@ -134,30 +157,28 @@ Each row links to the test or record that proves it. Counts and dates are those 
 | Terraform IAM, S3 hardening, Glue limits and budgets hold under a mocked provider (configuration only) | `terraform test` 22 passed, CI run 44383228612 |
 | Local `OPTIMIZE` merges small Bronze files (12 to 2 on the sample data); no query-speed claim | [docs/benchmarks.md](docs/benchmarks.md), D-112 |
 
-## 5. What is not claimed
+## 4. What is not claimed
 
-- **No cloud run of any kind.** No AWS resource has been applied; nothing has run on Databricks.
-  The Terraform tests prove configuration against a mocked provider, not AWS behaviour. Glue,
-  Athena, Unity Catalog and Databricks results are expectations until the owner's cloud day.
-- Not exactly-once delivery. The model is at-least-once plus idempotent MERGE and deterministic
-  dedup (ADR-0006).
-- Not GDPR compliance. The project demonstrates privacy controls; `VACUUM` is not erasure. Erasure
-  is in progress, see [docs/runbooks/privacy-erasure.md](docs/runbooks/privacy-erasure.md).
-- Not production-ready; no behaviour at scale (runs use a few thousand events on one machine).
-- Airflow orchestrates batch micro-batches (`availableNow`); it does not run or supervise streams.
+- **No cloud run of any kind yet.** Nothing has been applied on AWS or run on Databricks. The
+  Terraform tests check configuration against a mocked provider, not AWS behaviour. Glue, Athena,
+  Unity Catalog and Databricks results are expectations until the owner's cloud run.
+- Not exactly-once delivery: at-least-once plus idempotent MERGE and deterministic dedup (ADR-0006).
+- Not GDPR compliance. The project demonstrates privacy controls; `VACUUM` alone is not erasure, and
+  superseded versions, Kafka retention, checkpoints and landing files need their own handling
+  ([runbook](docs/runbooks/privacy-erasure.md)).
+- Not production-ready; no behaviour at scale (a few thousand events on one machine).
+- Airflow orchestrates batch micro-batches (`availableNow`); it does not supervise streams.
 - Delta commit safety on S3 without put-if-absent is serial by convention plus a best-effort check,
-  not a lock (D-110); ADR-0006 results are not carried to AWS.
-- Local Spark is not Glue or Databricks: runtime differences are catalogued, not assumed away
-  ([LOCAL_VS_CLOUD](docs/LOCAL_VS_CLOUD.md)). SeaweedFS is not AWS S3.
-- Databricks: `silver_customers*` use `sparkContext` for the HMAC key broadcast, which serverless
-  does not expose; they are experimental until a run shows the failure mode (D-111).
+  not a lock (D-110).
+- Local Spark is not Glue or Databricks ([LOCAL_VS_CLOUD](docs/LOCAL_VS_CLOUD.md)); SeaweedFS is not S3.
+- Databricks serverless does not expose `sparkContext`, so `silver_customers*` (HMAC key broadcast)
+  are experimental until a run shows the failure mode (D-111).
 - Orders are not Kafka-sourced on AWS; no Kafka runs in the cloud (D-101).
-- Performance numbers: only the local file-layout measurement above, 3 repeats instead of the
-  charter's 5 (recorded deviation).
-- M2 and M3 acceptance are open: the owner's e2e with `land`, the learning gates, `v0.2.0` and the
-  cloud days are pending.
+- Performance: only the local file-layout measurement, 3 repeats instead of the charter's 5.
+- M2 acceptance is open (owner e2e with `land`, learning gates, `v0.2.0`); M3 acceptance needs the
+  cloud runs. A timed clean-machine quickstart has not been measured.
 
-## 6. Engineering workflow
+## 5. Engineering workflow
 
 Built with Claude Code under explicit controls, documented in [CLAUDE.md](CLAUDE.md) and
 [.claude/](.claude/):
@@ -166,14 +187,14 @@ Built with Claude Code under explicit controls, documented in [CLAUDE.md](CLAUDE
   files; a read-only `reviewer` gates complex, security and data-correctness work; an
   `evidence-auditor` checks that every verified row has a commit and verification output.
 - Every change to a contract, threshold, default, boundary or plan has a row in
-  [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D-001 to D-112); architecture-level ones also get an
+  [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D-001 to D-114); architecture-level ones also get an
   [ADR](docs/adr/).
 - A task is marked verified in [PROGRESS](docs/PROGRESS.md) only with a commit hash **and**
   verification output; day closes are in [DAY_CLOSE_REPORTS](docs/DAY_CLOSE_REPORTS.md); open
   verification items are in [VERIFICATION_REGISTER](docs/VERIFICATION_REGISTER.md).
 - Interview narrative and CV evidence: [docs/PORTFOLIO_NOTES.md](docs/PORTFOLIO_NOTES.md).
 
-## 7. Repository layout
+## 6. Repository layout
 
 ```
 .
@@ -190,13 +211,13 @@ Built with Claude Code under explicit controls, documented in [CLAUDE.md](CLAUDE
 └── tests/                   unit, spark (in the Spark image), integration (local stack)
 ```
 
-## 8. Documentation
+## 7. Documentation
 
 [Charter](docs/PROJECT_CHARTER.md) · [Data contracts](docs/DATA_CONTRACTS.md) ·
 [Engineering standards](docs/ENGINEERING_STANDARDS.md) · [Delivery plan](docs/DELIVERY_PLAN.md) ·
 [Progress](docs/PROGRESS.md) · [Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/) ·
 [Runbooks](docs/runbooks/) · [Portfolio notes](docs/PORTFOLIO_NOTES.md) ·
-[Local vs cloud](docs/LOCAL_VS_CLOUD.md)
+[Local vs cloud](docs/LOCAL_VS_CLOUD.md) · [Retrospective](docs/RETROSPECTIVE.md)
 
 ## Author
 
