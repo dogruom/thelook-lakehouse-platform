@@ -27,7 +27,7 @@ owner's release steps, and the M3 cloud code is built and tested offline; no clo
   the `integration` workflow. At `f77d7dc`: 151 passed, 14 skipped, 0 failed (run 49170207576);
   `ci`: 2223 unit tests passed (run 49170207738). The skips are listed, not hidden.
 - **Decision log and ADR discipline.** Every contract, threshold, default or plan change got a row
-  (D-001 to D-114) in the same commit; ADR-0011 and D-110 record reversals openly (EMR Serverless
+  (D-001 to D-117) in the same commit; ADR-0011 and D-110 record reversals openly (EMR Serverless
   replaced by Glue; the single-writer claim corrected).
 - **Honest-claims policy.** A task is verified only with a commit hash and verification output.
   The `evidence-auditor` returned FAIL on the W6 README/docs on 2026-12-12 (missing benchmark
@@ -70,12 +70,12 @@ Only figures recorded in [PROGRESS](PROGRESS.md) and [DAY_CLOSE_REPORTS](DAY_CLO
 | M1 / M2 tasks verified | 37/37 / 35/37 | PROGRESS Macro Status |
 | Unit tests (CI, `f77d7dc`) | 2223 passed | run 49170207738 |
 | Integration (CI, `f77d7dc`) | 151 passed, 14 skipped, 0 failed | run 49170207576 |
-| Spark suite | 571 passed in 2141 s | DAY_CLOSE W5 |
+| Spark suite | 571 passed in 2141 s | PROGRESS Week 5 Evidence (2026-11-18) |
 | `run_e2e --skip-generate` | green, 1519 s | PROGRESS W4.D24.1, `80d62da` |
 | `terraform test` (mocked provider) | 22 passed | CI run 44383228612 |
 | `dbt build --select staging marts` | PASS=149 | PROGRESS W4.D24.2 |
 | Local OPTIMIZE, Bronze clickstream | 12 to 2 files; 3 repeats | benchmarks.md, `4d8c253`, D-112 |
-| Decisions recorded | D-001 to D-114 | DECISION_LOG |
+| Decisions recorded | D-001 to D-117 | DECISION_LOG |
 | Full-history secret scan | no leaks, 145 commits | DAY_CLOSE W6 |
 | Cloud spend, cloud run durations | FINAL (not yet measured) | |
 
@@ -85,8 +85,8 @@ Only figures recorded in [PROGRESS](PROGRESS.md) and [DAY_CLOSE_REPORTS](DAY_CLO
   (OWNER_ACTIONS 6-8; W5.D25-D30, W6.D35.3). FINAL
 - Databricks run: bundle validate and run, `dbt build --target databricks`, dashboard screenshot
   (OWNER_ACTIONS 9). Known gap D-111: the HMAC key broadcast in `silver_customers*` uses
-  `sparkContext`, which serverless does not expose, so those jobs are expected to fail or need a
-  different design. Record the observed failure; do not work around it before then. FINAL
+  `sparkContext`, which serverless likely does not expose (D-111, unobserved), so those jobs are
+  likely to fail or need a different design. Record the observed result; do not work around it before then. FINAL
 - M2 release: `land` e2e run, learning gates, `v0.2.0` (PR #19).
 - Clean-machine run, timed (W6.D34.1); README re-audit (W6.D34.2); final regression (W6.D35.2).
 - M3 review and `v1.0.0` tag (W6.D36.1, owner).

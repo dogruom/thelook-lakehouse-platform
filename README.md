@@ -2,7 +2,7 @@
 
 > A local-first, multi-tenant streaming lakehouse (Kafka, Spark Structured Streaming, Delta Lake,
 > dbt, Airflow 3) built around **correctness under failure**: duplicates, out-of-order CDC, restarts
-> and cross-tenant leakage are proven by tests, not asserted. AWS and Databricks code exists but has
+> and cross-tenant leakage are checked by unit, Spark and integration tests. AWS and Databricks code exists but has
 > **not run in a cloud yet**.
 
 [![ci](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/dogruom/thelook-lakehouse-platform/actions/workflows/ci.yml)
@@ -118,7 +118,7 @@ python scripts/smoke_test.py             # topics, buckets, metastore DB, Delta 
 py -3.11 -m venv .venv-dbt; .\.venv-dbt\Scripts\python -m pip install -r requirements/dbt.txt
 
 # One-command pipeline: produce -> land -> Bronze -> DLQ gate -> Silver -> reconcile -> dbt build
-python scripts/run_e2e.py                # ~25-30 min; --skip-land without local S3 keys, --skip-generate to reprocess
+python scripts/run_e2e.py                # processing chain ~25 min (1519 s, 80d62da); --skip-land without local S3 keys, --skip-generate to reprocess
 
 # Stop (never `down -v`)
 docker compose --profile core --profile sql --profile orchestration stop
@@ -166,7 +166,7 @@ Each row links to the test or record that proves it. Other counts: Spark suite 5
 - Not GDPR compliance. The project demonstrates privacy controls; `VACUUM` alone is not erasure, and
   superseded versions, Kafka retention, checkpoints and landing files need their own handling
   ([runbook](docs/runbooks/privacy-erasure.md)).
-- Not production-ready; no behaviour at scale (a few thousand events on one machine).
+- Not production-ready; no behaviour at scale (small synthetic samples on one machine).
 - Airflow orchestrates batch micro-batches (`availableNow`); it does not supervise streams.
 - Delta commit safety on S3 without put-if-absent is serial by convention plus a best-effort check,
   not a lock (D-110).
@@ -187,7 +187,7 @@ Built with Claude Code under explicit controls, documented in [CLAUDE.md](CLAUDE
   files; a read-only `reviewer` gates complex, security and data-correctness work; an
   `evidence-auditor` checks that every verified row has a commit and verification output.
 - Every change to a contract, threshold, default, boundary or plan has a row in
-  [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D-001 to D-114); architecture-level ones also get an
+  [docs/DECISION_LOG.md](docs/DECISION_LOG.md) (D-001 to D-117); architecture-level ones also get an
   [ADR](docs/adr/).
 - A task is marked verified in [PROGRESS](docs/PROGRESS.md) only with a commit hash **and**
   verification output; day closes are in [DAY_CLOSE_REPORTS](docs/DAY_CLOSE_REPORTS.md); open

@@ -1,8 +1,10 @@
 # Runbook: results dashboard (GitHub Pages)
 
 A static page (`site/`, vanilla JS, inline SVG, no CDN, no build step) that shows aggregate numbers
-from the pipeline's final end-to-end run. Data is synthetic (Faker); nothing on the page is
-computed at view time.
+from the pipeline's final end-to-end run. Data is synthetic (Faker); no data is computed at view
+time (the page only lays out what the export wrote).
+
+**Status:** not executed yet — `showcase_export` and `pages.yml` have never run (see PROGRESS `Current State`).
 
 ## One-time owner step
 
@@ -36,7 +38,7 @@ Repository **Settings -> Pages -> Build and deployment -> Source: GitHub Actions
 
 - Event counts per layer and brand (Bronze, DLQ, Silver accepted), DLQ rate per brand and source,
   the reconciliation identity per table and brand (Bronze = accepted + DLQ + duplicates + stale +
-  late; the page recomputes the delta), RFM segment counts per brand from the Gold mart.
+  late; the export computes `identity_delta`, the page displays it), RFM segment counts per brand from the Gold mart.
 - That these numbers come from one run of this pipeline on synthetic data, at the commit shown.
 
 ## What it does not claim
