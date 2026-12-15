@@ -3,7 +3,7 @@
 Portfolio-grade, local-first data platform: synthetic multi-tenant CRM events → Kafka (KRaft) →
 Spark Structured Streaming → Delta Lake (Bronze/DLQ/Silver) → dbt Gold; Airflow 3; Terraform +
 AWS Glue on AWS; bounded Databricks Free Edition track. Owner: Ömer Faruk Doğru (Senior Data / Analytics Engineer, Berlin).
-Status: **re-planned 2026-11-05; Milestone 1 starts at W1.D1. Most components are planned.**
+Status (2026-12-15): **M1 released (`v0.1.0`); M2 code-complete, release pending the owner (PR #19, `v0.2.0`); M3: erasure verified in CI, AWS and Databricks code built offline only (owner's 3-day finalisation plan in OWNER_ACTIONS).** Authoritative: [docs/PROGRESS.md](docs/PROGRESS.md) `Current State`.
 
 ## Session protocol
 - **"Start today's task" / "Bugünün görevine başla":** read `Current State` and the named next
@@ -89,10 +89,22 @@ Personal communication preferences live in `~/.claude/CLAUDE.md`; this file hold
 ## Repository map
 | Path | Content |
 |---|---|
-| `src/generator/config.py`, `src/utils/logging.py` | Only code so far; moves to `src/lakehouse/` in W1.D1 (ADR-0009) |
-| `dbt_project/` | dbt project; only the W2.D11 capability spike (`models/spike/`, ADR-0004) |
-| `docker/`, `docker-compose.yml`, `scripts/` | Local stack (rebuild in W1.D2), init scripts, `smoke_test.py` |
-| `tests/` | Empty — no tests exist yet |
+| `src/lakehouse/common` | Settings (`SparkSettings`, env profiles), logging, Spark session factory, job runner, catalog/table helpers, AWS helpers |
+| `src/lakehouse/contracts` | Versioned event schemas (Pydantic v2 + JSON Schema snapshots), Kafka key/header helpers |
+| `src/lakehouse/generator` | Deterministic CDC/clickstream/landing generators, manifest, Kafka producer |
+| `src/lakehouse/ingestion` | Bronze stream and batch jobs |
+| `src/lakehouse/quality` | DLQ rules, validation gate, replay, tenant-isolation checks |
+| `src/lakehouse/silver` | CDC MERGE, SCD2, orders, products, clickstream |
+| `src/lakehouse/ops` | Reports, reconcile, register_tables, table_layout, metrics (erasure in progress) |
+| `src/lakehouse/orchestration` | DAG helpers: job specs, gates, alerts, cloud run checks |
+| `dags/` | Airflow 3 DAGs: `lakehouse_pipeline` (local), `lakehouse_glue` (cloud, not run) |
+| `dbt_project/` | dbt Gold: `models/{staging,intermediate,marts}`, tenant fixtures, spike (ADR-0004), macros, profiles (spark, athena, databricks) |
+| `infra/terraform/` | `bootstrap/`, `modules/`, `envs/dev` (AWS; never applied) |
+| `databricks/` | Asset Bundle, Unity Catalog SQL, dashboard JSON (offline only; not run) |
+| `scripts/` | `submit_job.py`, `run_e2e.py`, `smoke_test.py`, `bootstrap_env.py`, `check_env.py`, `cloud/` (Glue build/run/seed), init scripts |
+| `docker/`, `docker-compose.yml` | Local stack (profiles core, sql, orchestration, tools) |
+| `tests/{unit,spark,integration}` | Unit (offline), Spark (in the Spark image), integration (local stack) |
+| `docs/`, `docs/runbooks/`, `docs/adr/` | Charter, plan, PROGRESS, decisions, ADRs, runbooks |
 | `.claude/hooks/guard_commands.py` | Blocks secret reads and destructive shell commands (`--self-test`) |
 
 ## Commands (PowerShell, repo root)

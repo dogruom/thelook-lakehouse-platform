@@ -248,7 +248,10 @@ def test_start_query_wires_availablenow_checkpoint_and_callback() -> None:
     q = silver_orders.start_query(spark, PATHS, "ck", 9, "r", _Counters())  # type: ignore[arg-type]
     assert q.id == "qid-1"
     assert spark.readStream.loads == ["B"]
-    assert spark.readStream.options == [("maxFilesPerTrigger", 9)]
+    assert spark.readStream.options == [
+        ("maxFilesPerTrigger", 9),
+        ("skipChangeCommits", "true"),  # erasure UPDATEs Bronze (W6.D31)
+    ]
     by = {n: (a, kw) for n, a, kw in chain.calls}
     assert by["queryName"][0] == ("silver_orders",)
     assert by["trigger"][1] == {"availableNow": True}

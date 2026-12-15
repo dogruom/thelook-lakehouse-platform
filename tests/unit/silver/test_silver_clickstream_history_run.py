@@ -225,7 +225,10 @@ def test_clickstream_start_query_and_callback(monkeypatch: pytest.MonkeyPatch) -
     q = click.start_query(spark, "B", "S", "ck", 5, 2, counters)  # type: ignore[arg-type]
     assert q.id == "qid-1"
     assert spark.readStream.loads == ["B"]
-    assert spark.readStream.options == [("maxFilesPerTrigger", 5)]
+    assert spark.readStream.options == [
+        ("maxFilesPerTrigger", 5),
+        ("skipChangeCommits", "true"),  # erasure UPDATEs Bronze (W6.D31)
+    ]
     by = {n: (a, kw) for n, a, kw in chain.calls}
     assert by["trigger"][1] == {"availableNow": True}
     assert by["option"][0] == ("checkpointLocation", "ck")
@@ -319,7 +322,10 @@ def test_history_start_query_and_callback(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(hist, "process_history_batch", process)
     counters = hist._Counters()
     hist.start_query(spark, "B", "S", "ck", 3, KEY, counters)  # type: ignore[arg-type]
-    assert spark.readStream.options == [("maxFilesPerTrigger", 3)]
+    assert spark.readStream.options == [
+        ("maxFilesPerTrigger", 3),
+        ("skipChangeCommits", "true"),  # erasure UPDATEs Bronze (W6.D31)
+    ]
     chain.callback("DF", 0)
     sp, df, bronze, silver, key, now = seen[0]
     assert (sp, df, silver, key) == (spark, "DF", "S", KEY)

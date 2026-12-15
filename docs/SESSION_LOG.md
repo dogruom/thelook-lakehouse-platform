@@ -1,7 +1,7 @@
 # Session Log
 
 > **Document Version**: 1.0
-> **Last Updated**: 2026-11-18
+> **Last Updated**: 2026-12-12
 > **Purpose**: append-only, per-session trace of what changed and where — the backward-looking
 > complement to [PROGRESS.md](PROGRESS.md) `Current State` (which is overwritten each session).
 
@@ -22,6 +22,22 @@ ADR (architecture-level)          PORTFOLIO_NOTES (verified capability → evide
 to add a missing link. File lines are clickable repo-relative links.
 
 ---
+
+## 2026-12-11/12 · W6 offline work, autonomous with parallel agents — owner returned after a break
+
+- **Tasks**: W6.D31.2 ✅ · W6.D33.3 ✅ · W6.D31.1, D32.2/.3, D33.1/.2, D34.2, D35.1, D36.2 🔄 ([PROGRESS](PROGRESS.md), [DAY_CLOSE_REPORTS](DAY_CLOSE_REPORTS.md) "W6")
+- **Commits**: `4d19ecf` ADR pass · `ee23cf8` Databricks · `4d8c253` table layout · `f163d18` docs · `bbcb5df` erasure · records commit (this entry)
+- **Decisions**: D-111, D-112, D-113 ([DECISION_LOG](DECISION_LOG.md))
+- **Files**:
+  - [src/lakehouse/ops/erasure.py](../src/lakehouse/ops/erasure.py), [ops/jobs/erasure.py](../src/lakehouse/ops/jobs/erasure.py), [common/redaction.py](../src/lakehouse/common/redaction.py) — new; erasure plan, MERGE predicates, fence, log
+  - dlq_gate, replay, silver jobs, customers_history — marker exclusion, `skipChangeCommits`, `erased_rows`
+  - [scripts/submit_job.py](../scripts/submit_job.py) — `-e NAME` passthrough for `--customer-id-env`
+  - [databricks/](../databricks/) — bundle, UC SQL, dashboard; `databricks` profile in `common/spark.py`; dbt target + macro
+  - [src/lakehouse/ops/jobs/table_layout.py](../src/lakehouse/ops/jobs/table_layout.py) — new; [benchmarks.md](benchmarks.md)
+  - README, PORTFOLIO_NOTES, LOCAL_VS_CLOUD, ADR-0001…0012, runbooks `privacy-erasure`, `databricks-owner-setup`, `m3-cloud-demo`; OWNER_ACTIONS 1.4; DATA_FLOW 15c/20/21
+- **Evidence**: see DAY_CLOSE "W6"; integration erasure suite not passed (setup timeouts locally)
+- **Incidents**: agents hit the 5-hour rate limit once; project agent types not loadable (emulated with general-purpose); CRLF written by Python on Windows (fixed, write bytes with LF); a hung pytest from the session used a CPU core for 11 h (stopped); owner asked to stop heavy local runs → compose services stopped, verification moves to GitHub Actions
+- **Learning items**: Delta commit-info leakage, `skipChangeCommits`, time travel vs VACUUM, UC volumes, Asset Bundles
 
 ## 2026-11-18 · W5 week gate (partial), autonomous session — owner away
 

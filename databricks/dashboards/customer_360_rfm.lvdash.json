@@ -1,0 +1,174 @@
+{
+  "datasets": [
+    {
+      "name": "rfm_segments",
+      "displayName": "RFM segments",
+      "queryLines": [
+        "SELECT brand_id, rfm_segment, COUNT(*) AS customers, ROUND(SUM(monetary), 2) AS revenue\n",
+        "FROM lakehouse_dev.gold_marts.agg_rfm_segments\n",
+        "GROUP BY brand_id, rfm_segment\n",
+        "ORDER BY brand_id, customers DESC"
+      ]
+    },
+    {
+      "name": "customer_360_summary",
+      "displayName": "Customer 360 by brand and country",
+      "queryLines": [
+        "SELECT brand_id, country, COUNT(*) AS customers, SUM(order_count) AS orders,\n",
+        "       ROUND(SUM(monetary_total_spend), 2) AS net_revenue\n",
+        "FROM lakehouse_dev.gold_marts.obt_customer_360\n",
+        "WHERE NOT is_deleted\n",
+        "GROUP BY brand_id, country\n",
+        "ORDER BY brand_id, net_revenue DESC"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "overview",
+      "displayName": "Customer 360 and RFM",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "rfm_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "rfm_segments",
+                  "fields": [
+                    {
+                      "name": "rfm_segment",
+                      "expression": "`rfm_segment`"
+                    },
+                    {
+                      "name": "brand_id",
+                      "expression": "`brand_id`"
+                    },
+                    {
+                      "name": "sum(customers)",
+                      "expression": "SUM(`customers`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "rfm_segment",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "RFM segment"
+                },
+                "y": {
+                  "fieldName": "sum(customers)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Customers"
+                },
+                "color": {
+                  "fieldName": "brand_id",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Brand"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customers per RFM segment and brand"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "c360_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "customer_360_summary",
+                  "fields": [
+                    {
+                      "name": "brand_id",
+                      "expression": "`brand_id`"
+                    },
+                    {
+                      "name": "country",
+                      "expression": "`country`"
+                    },
+                    {
+                      "name": "customers",
+                      "expression": "`customers`"
+                    },
+                    {
+                      "name": "orders",
+                      "expression": "`orders`"
+                    },
+                    {
+                      "name": "net_revenue",
+                      "expression": "`net_revenue`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "brand_id",
+                    "displayName": "brand_id"
+                  },
+                  {
+                    "fieldName": "country",
+                    "displayName": "country"
+                  },
+                  {
+                    "fieldName": "customers",
+                    "displayName": "customers"
+                  },
+                  {
+                    "fieldName": "orders",
+                    "displayName": "orders"
+                  },
+                  {
+                    "fieldName": "net_revenue",
+                    "displayName": "net_revenue"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Customer 360 by brand and country"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 10
+          }
+        }
+      ]
+    }
+  ]
+}

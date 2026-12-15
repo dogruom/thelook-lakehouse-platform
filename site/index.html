@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Multi-Tenant CRM Lakehouse: run results</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="sample-banner" class="sample-banner" role="alert" hidden>SAMPLE DATA, not a real run</div>
+<header class="page">
+  <h1>Multi-Tenant CRM Lakehouse: run results</h1>
+  <p class="lede">Synthetic multi-tenant CRM events flow through Kafka, Spark Structured Streaming and Delta Lake (Bronze, DLQ, Silver) into dbt Gold marts. This page shows aggregate numbers from the pipeline's final end-to-end run.</p>
+  <p class="meta">
+    <a href="https://github.com/dogruom/thelook-lakehouse-platform">GitHub repository</a>
+    <span id="data-note"></span>
+  </p>
+</header>
+<main id="main">
+  <section id="empty" class="empty" hidden>
+    <h2>No run snapshot published yet</h2>
+    <p>This page renders <code>data/showcase.json</code>, which is produced by the final end-to-end run and committed by the owner. Until then there is nothing to show, and nothing is made up.</p>
+  </section>
+  <div id="content" hidden>
+    <section aria-labelledby="h-kpi">
+      <h2 id="h-kpi">Run at a glance</h2>
+      <div id="kpis" class="kpis"></div>
+    </section>
+    <section aria-labelledby="h-funnel">
+      <h2 id="h-funnel">Layer funnel per brand</h2>
+      <p class="hint">Events counted per layer and brand, summed over the four source tables. Events in Bronze are either accepted into Silver, dead-lettered, or removed as duplicate, stale or late.</p>
+      <div id="chart-funnel" class="chart"></div>
+      <div id="table-funnel" class="tablewrap"></div>
+    </section>
+    <section aria-labelledby="h-dlq">
+      <h2 id="h-dlq">Dead-letter rate per brand and source</h2>
+      <div id="chart-dlq" class="chart"></div>
+      <div id="table-dlq" class="tablewrap"></div>
+    </section>
+    <section aria-labelledby="h-rfm">
+      <h2 id="h-rfm">RFM segments per brand (Gold)</h2>
+      <div id="rfm-missing" class="note" hidden></div>
+      <div id="chart-rfm" class="chart"></div>
+      <div id="table-rfm" class="tablewrap"></div>
+    </section>
+    <section aria-labelledby="h-rec">
+      <h2 id="h-rec">Reconciliation</h2>
+      <p class="hint">Identity checked per table and brand: Bronze = accepted + DLQ + duplicates + stale + late. A dash means the term is not derivable per brand for that table (never counted as 0).</p>
+      <div id="table-rec" class="tablewrap"></div>
+    </section>
+    <section aria-labelledby="h-ev">
+      <h2 id="h-ev">Evidence</h2>
+      <div id="evidence"></div>
+    </section>
+  </div>
+  <section class="not-this" aria-labelledby="h-not">
+    <h2 id="h-not">What this is not</h2>
+    <p>This is not a production system. The data is synthetic (Faker), the pipeline ran on a local Spark stack plus the cloud runs listed under Evidence, and the numbers describe that one run, not performance at scale.</p>
+  </section>
+</main>
+<footer class="page"><span id="footer-sha"></span></footer>
+<script src="app.js"></script>
+</body>
+</html>

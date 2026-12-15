@@ -63,6 +63,11 @@ def load_pii_key(environ: Mapping[str, str] | None = None) -> bytes:
     return key
 
 
+def hmac_hex(key: bytes, message: str) -> str:
+    """Generic HMAC-SHA256 of the UTF-8 ``message`` as 64 lowercase hex characters (no normalising)."""
+    return hmac.new(key, message.encode("utf-8"), hashlib.sha256).hexdigest()
+
+
 def email_token(key: bytes, email: str | None) -> str | None:
     """HMAC-SHA256 hex of ``lower(trim(email))``; ``None`` for a ``None`` email."""
     if email is None:

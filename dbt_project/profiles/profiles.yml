@@ -28,3 +28,18 @@ crm_lakehouse:
       database: awsdatacatalog
       schema: gold
       threads: 2
+    # Databricks Free Edition target for the same Gold marts (ADR-0012, W6.D33.1). No credentials
+    # here: auth is OAuth U2M (the adapter opens the browser flow on the first command); a personal
+    # access token is deliberately not wired (it would need a `token:` key whose interplay with
+    # auth_type oauth is unverified offline). Host and HTTP path (SQL warehouse > Connection details) are
+    # required on purpose; `dbt parse` only needs them to render, it never connects. Silver is the
+    # managed copy in lakehouse_dev.silver (macro register_databricks_silver); Gold goes to
+    # gold_staging / gold_marts / gold_tenant like the other targets.
+    databricks:
+      type: databricks
+      host: "{{ env_var('DBT_DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH') }}"
+      catalog: "{{ env_var('DBT_DATABRICKS_CATALOG', 'lakehouse_dev') }}"
+      schema: gold
+      auth_type: "{{ env_var('DBT_DATABRICKS_AUTH_TYPE', 'oauth') }}"
+      threads: 2

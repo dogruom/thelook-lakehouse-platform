@@ -139,3 +139,8 @@ CLAUDE.local.md
 # Unattended run logs, STOP file and transcripts (scripts/autonomous/run_queue.py)
 .claude/runs/
 dbt_project/profiles/.user.yml
+
+# Databricks bundle (ADR-0012): local bundle state and build output
+databricks/.databricks/
+dist/databricks/
+.venv-dbt-databricks/

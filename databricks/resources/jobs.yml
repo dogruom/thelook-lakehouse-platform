@@ -1,0 +1,92 @@
+# Serverless jobs for ADR-0012 / W6.D32.3. Each task runs databricks/entry/databricks_entry.py,
+# which sets LAKEHOUSE_ENV=databricks (storage = /Volumes/<catalog>/<schema>/{landing,delta}) and
+# calls lakehouse.common.jobs.main, exactly like the Glue entry script.
+# Spark version: serverless environment version 2 is assumed to be Spark 3.5-compatible; confirm
+# on the first run (see runbook "Open points") and adjust `environment_version` only if needed.
+resources:
+  jobs:
+    uc_setup:
+      name: "lakehouse-uc-setup"
+      description: Unity Catalog objects and grants as SQL (W6.D32.2). Run once; idempotent.
+      tasks:
+        - task_key: catalog_schemas_volumes
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/01_catalog_schemas_volumes.sql
+
+    uc_grants:
+      name: "lakehouse-uc-grants"
+      description: >
+        Tenant-scoped grants (W6.D32.2). Run only AFTER `dbt build --target databricks`, because the
+        grants name the Gold tenant views that dbt creates.
+      tasks:
+        - task_key: grants_brand_alpha
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file:
+              path: ../sql/02_grants_brand_alpha.sql
+
+    lakehouse_bronze_silver:
+      name: "lakehouse-bronze-silver"
+      description: >
+        Landing files in the volume -> Bronze (bronze_batch, availableNow) -> Silver orders and
+        products. Same jobs as local/Glue.
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: lakehouse
+          spec:
+            environment_version: "2"
+            dependencies:
+              - ../../dist/databricks/*.whl
+      tasks:
+        - task_key: bronze_batch
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "bronze_batch", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}"]
+        - task_key: silver_orders
+          depends_on: [{task_key: bronze_batch}]
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "silver_orders", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}"]
+        - task_key: silver_products
+          depends_on: [{task_key: bronze_batch}]
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "silver_products", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}"]
+
+    lakehouse_silver_seeded:
+      name: "lakehouse-silver-seeded"
+      description: >
+        EXPERIMENTAL. Silver customers, history and clickstream from Bronze Delta directories the
+        owner copied into the data volume (runbook step 8; Kafka stays local, D-101). Needs
+        the secret `lakehouse/pii_hmac_key` (runbook step 8) and may fail on serverless (pii broadcast uses
+        SparkContext). A failure here is documented, not worked around.
+      max_concurrent_runs: 1
+      environments:
+        - environment_key: lakehouse
+          spec:
+            environment_version: "2"
+            dependencies:
+              - ../../dist/databricks/*.whl
+      tasks:
+        - task_key: silver_customers
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "silver_customers", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}", "--pii_secret", "lakehouse/pii_hmac_key"]
+        - task_key: silver_customers_history
+          depends_on: [{task_key: silver_customers}]
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "silver_customers_history", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}", "--pii_secret", "lakehouse/pii_hmac_key"]
+        - task_key: silver_clickstream
+          depends_on: [{task_key: silver_customers}]
+          environment_key: lakehouse
+          spark_python_task:
+            python_file: ../entry/databricks_entry.py
+            parameters: ["--lakehouse_job", "silver_clickstream", "--uc_catalog", "${var.catalog}", "--uc_schema", "${var.schema}"]

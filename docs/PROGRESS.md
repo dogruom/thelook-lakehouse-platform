@@ -1,10 +1,10 @@
 # Progress Tracker — Tasks, Statuses and Evidence
 
 > **Document Version**: 9.0
-> **Last Updated**: 2026-11-14 (W4.D22/D23 retry fix, PR #21; 2026-11-13 W4.D20 closed; v9.0 2026-11-05: rebuilt to match [DELIVERY_PLAN.md](DELIVERY_PLAN.md) v8 — the v8 day structure contradicted the milestone sequence; checkpoint audit added)
+> **Last Updated**: 2026-12-12 (W6 offline work: erasure, Databricks bundle, benchmarks, docs; 2026-11-14 W4.D22/D23 retry fix, PR #21; 2026-11-13 W4.D20 closed; v9.0 2026-11-05: rebuilt to match [DELIVERY_PLAN.md](DELIVERY_PLAN.md) v8 — the v8 day structure contradicted the milestone sequence; checkpoint audit added)
 > **Status Conventions**: ✅ Verified (commit hash + verification output or CI link) · 🔄 In progress / implemented without evidence · ⏳ Not started · ❌ Blocked
 > **Tiers**: 🟩 Core · 🟦 Extended · 🟨 Stretch — see [PROJECT_CHARTER.md §1](PROJECT_CHARTER.md)
-> **Active**: **W5** week gate partial 2026-11-18 (all non-AWS work verified; cloud runs need the owner); **W4.D22–D24** partly verified (backfill, full e2e, M2 review open) · M1: 37/37 ✅ (`v0.1.0` tagged)
+> **Active**: **W6** offline work 2026-12-12 (erasure integration + all cloud evidence pending); **W5** week gate partial 2026-11-18 (all non-AWS work verified; cloud runs need the owner); **W4.D22–D24** partly verified (backfill, full e2e, M2 review open) · M1: 37/37 ✅ (`v0.1.0` tagged)
 
 > [!IMPORTANT]
 > **Evidence rule**: ✅ only when the Evidence line names a commit hash **and** the output of the task's verification command (or a CI run link). Files existing is not evidence. Checkpoints are run with the `checkpoint` skill (day / week / milestone) — protocol in DELIVERY_PLAN §1.
@@ -13,17 +13,17 @@
 
 ## Current State
 
-- **Updated**: 2026-11-18 (autonomous W5 week close, owner away) · **Branches**: `main` @ `ec0fa66` → `feat/w4-d24-e2e-contracts` (`e252ca2`, PR #19, M2) → `feat/w5-aws-foundation` (`ad3e580`+, PR #20, `feat/w5-glue-dag` merged in)
-- **Last delivered**: W5 week gate **partial** — W5.D26.2 ✅ (security re-review APPROVE WITH NITS after fixes, D-110), W5.D30.2 ✅ (runbook dry-runs); Glue DAG merged and guarded (container parse + negative runs); offline `terraform test` 22 passed in CI 44383228612; local `metrics_report` green; wheel built locally. Report: [DAY_CLOSE_REPORTS.md](DAY_CLOSE_REPORTS.md) "W5".
-- **Unfinished**: W5 cloud evidence (plan/apply, Glue runs, Athena Gold, tenant denial, deploy run, spend, teardown) = owner cloud day; M2: W4.D24.1 e2e with `land`, M2 checkpoint, tutor gates W1–W5, `v0.2.0`.
-- **Tests & results**: unit 2001 passed, coverage 82.25 % (CI 44383228612 @ `ad3e580`); orchestration + scripts 357 passed (`ad3e580`); terraform test 22 passed; Spark 571 passed in 2141 s (2026-11-18 @ `4ae365f`); integration CI 127 passed / 6 skipped (43580122008).
-- **Owner action**: [OWNER_ACTIONS.md](OWNER_ACTIONS.md) table "Onay bekleyenler" (A–E): AWS cloud day (steps 6–8), D-110 review, M2 steps 4, 4b, 5.
-- **Stack**: core + orchestration up (10.4 GB Docker VM); Thrift Server stopped (start with `--profile sql up -d spark-thrift`). Stop only Thrift with `docker compose --profile sql stop spark-thrift` — without the service name its dependencies stop too.
-- **Decisions to remember**: earlier list plus D-097 … D-110 (D-110: single-writer start check, build before credentials, endpoint guard, root principal accepted).
-- **Risks / blockers**: every W5 cloud claim is unverified until the owner's AWS session; active-run check is not a lock; DAG evidence is local and manual; coverage headroom ≈ 2.3 pt.
-- **Way of working**: Claude implements everything; every pipeline step is mapped in [DATA_FLOW.md](DATA_FLOW.md) (D-046); per-session trace in [SESSION_LOG.md](SESSION_LOG.md).
-- **Next task ("Start today's task")**: owner cloud day (OWNER_ACTIONS 6 → 7 → 8) → Claude records W5 cloud evidence, closes W5, merges PR #20; in parallel owner step 4 → M2 checkpoint → 4b + 5. W6.D31 (erasure) can start locally without the owner.
-- **Next mode**: owner cloud day = direct (coordinator records evidence, `reviewer` only on surprises); W6.D31 erasure = parallel (implementer ‖ test-author) + reviewer `data`/`security`, Opus medium.
+- **Updated**: 2026-12-15 (finalisation prep; owner continues with the 3-day plan) · **Branches**: `main` @ `ec0fa66` → `feat/w4-d24-e2e-contracts` (PR #19, M2) → `feat/w5-aws-foundation` (PR #20) → `feat/w6` (PR #22, stacked on #20)
+- **Last delivered**: erasure integration-verified in CI (W6.D31.1 ✅, `f77d7dc`, D-114); MIT `LICENSE`; README status panel + Mermaid diagram; `docs/RETROSPECTIVE.md` draft 0.9; results dashboard (`site/`, `showcase_export`, `pages.yml`, D-117); PySpark suites as a CI job (D-116); one AWS cycle decided (D-115).
+- **Unfinished (coordinator)**: record the CI run of this commit (unit, integration, PySpark suites → W6.D35.2, W6.D36.2); README re-audit (W6.D34.2); final README/ADR/portfolio/retrospective fill-in at the `<!-- FINAL -->` markers after the cloud runs.
+- **Unfinished (owner)**: [OWNER_ACTIONS.md](OWNER_ACTIONS.md) 1.5 "Finalizasyon planı": Gün 1 M2 close (steps 10b/10c, 4, 4b, 5, 9a) → Gün 2 single AWS cycle on `main` (6, 7, 8, 7f) → Gün 3 Databricks (9b), clean-machine run + dashboard data (11), learning gates W5–W6, `v1.0.0` (12).
+- **Merge order (D-115)**: after `v0.2.0`: PR #19 → `main`; then #20 and #22 → `main` as code-complete (CI green, reviews applied, auditor no MISMATCH) so `deploy-and-run` can run from `main`.
+- **Tests & results**: CI [49170207738](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207738) all 5 jobs success (lint/types/unit 2223 passed, dbt parse ×2, terraform, gitleaks); CI [49170207576](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576) integration 151 passed / 14 skipped / 0 failed (both @ `f77d7dc`); showcase unit 26 passed, mypy (89 files), import-linter 2 kept (local, 2026-12-15).
+- **Stack**: all compose services stopped (owner's CPU); verification runs in GitHub Actions.
+- **Decisions to remember**: D-111 (Databricks profile; PII broadcast likely unsupported on serverless — record, do not work around), D-113/D-114 (erasure), D-115 (one AWS cycle, merge before), D-116 (Spark suites in CI), D-117 (results dashboard; only real snapshots publish).
+- **Risks / blockers**: every cloud claim unverified until Gün 2/3; `showcase_export` never ran (Gold read via metastore unconfirmed — falls back to `null` + reason); `pages.yml` never executed.
+- **Next task**: owner Gün 1 (OWNER_ACTIONS "Finalizasyon planı").
+- **Next mode**: owner days = direct, coordinator records evidence; reviewer + evidence-auditor at the M2 and M3 checkpoints.
 - **Autonomous run**: not started (setup on `chore/autonomous-run`, D-041/D-042)
 ---
 
@@ -52,7 +52,7 @@ Result: every day in v9 has a deliverable, a verification command and a Done-whe
 ```
 M1 (D1–D12)   [████████████████████] 37 / 37
 M2 (D13–D24)  [███████████████████░] 35 / 37
-M3 (D25–D36)  [██░░░░░░░░░░░░░░░░░░]  4 / 36
+M3 (D25–D36)  [████░░░░░░░░░░░░░░░░]  8 / 36
 ```
 
 ## Pre-M1 (completed before this plan)
@@ -358,21 +358,21 @@ Evidence:
 ### Week 6
 | ID | Task | Acceptance | Verify | Status |
 |---|---|---|---|---|
-| W6.D31.1 | Erasure CLI + log | rewrite subject in Bronze/Silver/Gold; `ops.erasure_log` | `pytest tests/integration/test_erasure.py -q` | ⏳ |
-| W6.D31.2 | Erasure caveats | time travel, VACUUM retention, Kafka retention documented; ADR-0003 updated | file review | ⏳ |
+| W6.D31.1 | Erasure CLI + log | rewrite subject in Bronze/Silver/Gold; `ops.erasure_log` | `pytest tests/integration/test_erasure.py -q` | ✅ `bbcb5df` + `f77d7dc` (D-113, D-114): CI `integration` [49170207576](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207576) @ `f77d7dc` — `151 passed, 14 skipped in 8426.05s`, 0 failed; `tests/integration/test_erasure.py` ran in full (none of the 14 skips are in it: 8 Airflow-container, 5 dbt tenant, 1 opt-in broker chaos). Unit CI [49170207738](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49170207738): 2223 passed |
+| W6.D31.2 | Erasure caveats | time travel, VACUUM retention, Kafka retention documented; ADR-0003 updated | file review | ✅ `bbcb5df` — file review 2026-12-12: ADR-0003 erasure section + [privacy-erasure runbook](runbooks/privacy-erasure.md) cover time travel (old versions readable), `VACUUM` retention (not erasure), Kafka topic retention, checkpoints, landing files and copies outside the lakehouse; ADR status conditional on W6.D31.1 |
 | W6.D32.1 | Unity Catalog by hand (owner) | catalog, schemas, volume, tenant group + grants; lineage explored | screenshots + notes | ⏳ |
-| W6.D32.2 | Grants as code | same grants as SQL in the bundle | `databricks bundle validate` | ⏳ |
-| W6.D32.3 | Jobs on Databricks | wheel via Asset Bundle as serverless job; counts = local | `databricks bundle run` | ⏳ |
-| W6.D33.1 | dbt-databricks Gold | same models on SQL warehouse; tests green | `dbt build --target databricks` | ⏳ |
-| W6.D33.2 | AI/BI dashboard | Customer 360 / RFM dashboard | screenshot | ⏳ |
-| W6.D33.3 | Table layout note | local OPTIMIZE before/after (measured) + Liquid Clustering vs Z-Order | `docs/benchmarks.md` | ⏳ |
+| W6.D32.2 | Grants as code | same grants as SQL in the bundle | `databricks bundle validate` | 🔄 SQL `databricks/sql/01_catalog_schemas_volumes.sql`, `02_grants_brand_alpha.sql` + bundle jobs `uc_setup`/`uc_grants` (`ee23cf8`); offline only — `databricks bundle validate` needs the owner's workspace (OWNER_ACTIONS 9) |
+| W6.D32.3 | Jobs on Databricks | wheel via Asset Bundle as serverless job; counts = local | `databricks bundle run` | 🔄 bundle `databricks/databricks.yml` + serverless wheel jobs, `databricks` runtime profile (`ee23cf8`, D-111); unit `tests/unit/databricks` + `tests/unit/common/test_spark_databricks.py` green (301 passed with common/ingestion, 2026-12-12); not run on Databricks. Known gap: PII HMAC uses `SparkContext` broadcast, likely unavailable on serverless |
+| W6.D33.1 | dbt-databricks Gold | same models on SQL warehouse; tests green | `dbt build --target databricks` | 🔄 `databricks` dbt target + `register_databricks_silver` macro (`ee23cf8`); `dbt parse --target databricks` ✅ locally 2026-12-12; `dbt build` needs the workspace |
+| W6.D33.2 | AI/BI dashboard | Customer 360 / RFM dashboard | screenshot | 🔄 dashboard draft `databricks/dashboards/customer_360_rfm.lvdash.json` (`ee23cf8`); screenshot needs the workspace |
+| W6.D33.3 | Table layout note | local OPTIMIZE before/after (measured) + Liquid Clustering vs Z-Order | `docs/benchmarks.md` | ✅ `4d8c253` (D-112): `submit_job.py table_layout` `job.succeeded` in 1219 s on scratch copies (live tables only read); Bronze clickstream 12 → 2 files, median 183,790 → 796,661 B; Silver already 1 file; OPTIMIZE p50 12.7 s vs ZORDER 32.2 s — [benchmarks.md](benchmarks.md). Deviation: 3 measured runs (Charter §8 asks 5); Liquid Clustering section qualitative, not measured |
 | W6.D34.1 | Clean-machine run | fresh clone → e2e, timed; gaps fixed | timing record | ⏳ |
-| W6.D34.2 | README rewrite | verified features only, evidence links, implemented-architecture diagram | auditor PASS | ⏳ |
-| W6.D35.1 | ADRs + portfolio narrative | ADR-0002…0012 final; PORTFOLIO_NOTES final | file review | ⏳ |
+| W6.D34.2 | README rewrite | verified features only, evidence links, implemented-architecture diagram | auditor PASS | 🔄 rewritten `f163d18`, status panel `61ce500`; evidence-auditor 2026-12-12 FAIL → fixed `de189fd`; re-audit 2026-12-15 FAIL (3 citation/range mismatches, 2 unsupported phrases) → fixed `19d412e`; final audit at the M3 checkpoint after the `FINAL` fill-in |
+| W6.D35.1 | ADRs + portfolio narrative | ADR-0002…0012 final; PORTFOLIO_NOTES final | file review | 🔄 consistency pass `4d19ecf` (ADR-0001/0002/0004–0011), ADR-0012 as-built `f163d18`; ADR-0003 with W6.D31; PORTFOLIO_NOTES `f163d18`. Final once cloud evidence exists |
 | W6.D35.2 | Final regression | all suites + CI green | outputs | ⏳ |
-| W6.D35.3 | Final AWS cycle | apply → deploy-and-run → verify → destroy; total spend | run link + spend | ⏳ |
+| W6.D35.3 | Final AWS cycle | apply → deploy-and-run → verify → destroy; total spend | run link + spend | ⏳ merged with the W5 cloud day into one AWS cycle on `main` (D-115; OWNER_ACTIONS "Finalizasyon planı" Gün 2) |
 | W6.D36.1 | M3 review + `v1.0.0` | reviewer APPROVE, auditor PASS, tag (owner) | `checkpoint milestone M3` | ⏳ |
-| W6.D36.2 | Public-repo readiness | full-history gitleaks clean; LICENSE; secret scanning on when public | scan output | ⏳ |
+| W6.D36.2 | Public-repo readiness | full-history gitleaks clean; LICENSE; secret scanning on when public | scan output | ✅ `3c56adb` MIT `LICENSE` (owner choice 2026-12-15); CI [49571131566](https://github.com/dogruom/thelook-lakehouse-platform/actions/runs/49571131566) @ `61ce500` success incl. job `secret scan (gitleaks, full history)`; local full-history gitleaks 2026-12-12: 145 commits, no leaks; repo public, secret scanning + push protection on |
 | W6.D36.3 | Retrospective | what worked, what to change | file review | ⏳ |
 
 **Evidence**: _—_ · **M3 checkpoint**: _not run_

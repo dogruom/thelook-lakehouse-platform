@@ -330,7 +330,9 @@ class _Reader:
 
     def load(self, path: str) -> Any:
         self.loads.append(path)
-        return type("Src", (), {"writeStream": self.stream, "path": path})()
+        # no ``_raw_value`` column: ``exclude_erased`` returns the source unchanged; the
+        # erased-row filter itself is covered by tests/spark/test_erasure_exclusions.py
+        return type("Src", (), {"writeStream": self.stream, "path": path, "columns": []})()
 
 
 class _Spark:
@@ -345,7 +347,10 @@ def test_start_query_wires_availablenow_checkpoint_and_callback() -> None:
     q = silver_customers.start_query(spark, "b", "s", "ck", 9, KEY, _Counters())  # type: ignore[arg-type]
     assert q.id == "qid-1"
     assert spark.readStream.loads == ["b"]
-    assert spark.readStream.options == [("maxFilesPerTrigger", 9)]
+    assert spark.readStream.options == [
+        ("maxFilesPerTrigger", 9),
+        ("skipChangeCommits", "true"),  # erasure UPDATEs Bronze (W6.D31)
+    ]
     by = {n: (a, kw) for n, a, kw in chain.calls}
     assert by["queryName"][0] == ("silver_customers",)
     assert by["trigger"][1] == {"availableNow": True}

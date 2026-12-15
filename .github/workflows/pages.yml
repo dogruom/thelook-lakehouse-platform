@@ -1,0 +1,58 @@
+name: pages
+
+# Results dashboard (static, no build step). Manual only: the owner commits site/data/showcase.json
+# from the final run and dispatches this workflow (docs/runbooks/showcase-dashboard.md). A missing
+# or sample snapshot fails the job, and the sample file is never copied into the artifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: verify snapshot, package site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Refuse a missing or sample snapshot
+        run: python3 scripts/check_showcase.py --path site/data/showcase.json
+
+      - name: Copy site without the sample file
+        run: |
+          mkdir -p _site
+          cp -r site/. _site/
+          rm -f _site/data/showcase.sample.json
+          test ! -e _site/data/showcase.sample.json
+
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: _site
+
+  deploy:
+    name: deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -1,0 +1,551 @@
+{
+  "brands": [
+    "brand_alpha",
+    "brand_beta",
+    "brand_gamma"
+  ],
+  "cloud_runs": [],
+  "data": "synthetic (Faker)",
+  "dlq_rates": [
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 46431,
+      "dlq": 528,
+      "dlq_rate": 0.011371712864250177,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 47640,
+      "dlq": 753,
+      "dlq_rate": 0.015806045340050378,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 48743,
+      "dlq": 280,
+      "dlq_rate": 0.0057444145826067335,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 2561,
+      "dlq": 67,
+      "dlq_rate": 0.02616165560327997,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 2512,
+      "dlq": 14,
+      "dlq_rate": 0.005573248407643312,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 2674,
+      "dlq": 76,
+      "dlq_rate": 0.028421839940164548,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 8983,
+      "dlq": 145,
+      "dlq_rate": 0.016141600801513972,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 9944,
+      "dlq": 50,
+      "dlq_rate": 0.00502815768302494,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 7291,
+      "dlq": 135,
+      "dlq_rate": 0.018515978603758056,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 636,
+      "dlq": 15,
+      "dlq_rate": 0.02358490566037736,
+      "source_table": "raw_products"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 586,
+      "dlq": 13,
+      "dlq_rate": 0.02218430034129693,
+      "source_table": "raw_products"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 705,
+      "dlq": 10,
+      "dlq_rate": 0.014184397163120567,
+      "source_table": "raw_products"
+    }
+  ],
+  "evidence": {
+    "ci_runs": [
+      {
+        "label": "Example CI run (sample)",
+        "note": "sample",
+        "url": "https://github.com/dogruom/thelook-lakehouse-platform/actions"
+      }
+    ],
+    "tests": {
+      "unit": "sample"
+    }
+  },
+  "freshness": [
+    {
+      "brand_id": "brand_alpha",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_beta",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_clickstream"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_beta",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_customers"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_beta",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_orders"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_products"
+    },
+    {
+      "brand_id": "brand_beta",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_products"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "freshness_min": 30.0,
+      "ingest_lag_min": 1.0,
+      "source_table": "raw_products"
+    }
+  ],
+  "generated_at": "2026-01-01T12:30:00Z",
+  "git_sha": null,
+  "kpis": {
+    "bronze_events": 178706,
+    "dlq_events": 2086,
+    "reconcile_checks": 12,
+    "reconcile_mismatches": 0,
+    "silver_accepted": 167325
+  },
+  "layers": {
+    "by_brand": [
+      {
+        "brand_id": "brand_alpha",
+        "bronze": 58611,
+        "dlq": 755,
+        "silver_accepted": 54803,
+        "tables_with_unknown_terms": [
+          "raw_customers"
+        ]
+      },
+      {
+        "brand_id": "brand_beta",
+        "bronze": 60682,
+        "dlq": 830,
+        "silver_accepted": 56774,
+        "tables_with_unknown_terms": [
+          "raw_customers"
+        ]
+      },
+      {
+        "brand_id": "brand_gamma",
+        "bronze": 59413,
+        "dlq": 501,
+        "silver_accepted": 55748,
+        "tables_with_unknown_terms": [
+          "raw_customers"
+        ]
+      }
+    ],
+    "by_table": [
+      {
+        "brand_id": "brand_alpha",
+        "bronze": 46431,
+        "dlq": 528,
+        "dlq_rate": 0.011371712864250177,
+        "silver_accepted": 45439,
+        "source_table": "raw_clickstream"
+      },
+      {
+        "brand_id": "brand_beta",
+        "bronze": 47640,
+        "dlq": 753,
+        "dlq_rate": 0.015806045340050378,
+        "silver_accepted": 46411,
+        "source_table": "raw_clickstream"
+      },
+      {
+        "brand_id": "brand_gamma",
+        "bronze": 48743,
+        "dlq": 280,
+        "dlq_rate": 0.0057444145826067335,
+        "silver_accepted": 47976,
+        "source_table": "raw_clickstream"
+      },
+      {
+        "brand_id": "brand_alpha",
+        "bronze": 2561,
+        "dlq": 67,
+        "dlq_rate": 0.02616165560327997,
+        "silver_accepted": null,
+        "source_table": "raw_customers"
+      },
+      {
+        "brand_id": "brand_beta",
+        "bronze": 2512,
+        "dlq": 14,
+        "dlq_rate": 0.005573248407643312,
+        "silver_accepted": null,
+        "source_table": "raw_customers"
+      },
+      {
+        "brand_id": "brand_gamma",
+        "bronze": 2674,
+        "dlq": 76,
+        "dlq_rate": 0.028421839940164548,
+        "silver_accepted": null,
+        "source_table": "raw_customers"
+      },
+      {
+        "brand_id": "brand_alpha",
+        "bronze": 8983,
+        "dlq": 145,
+        "dlq_rate": 0.016141600801513972,
+        "silver_accepted": 8749,
+        "source_table": "raw_orders"
+      },
+      {
+        "brand_id": "brand_beta",
+        "bronze": 9944,
+        "dlq": 50,
+        "dlq_rate": 0.00502815768302494,
+        "silver_accepted": 9795,
+        "source_table": "raw_orders"
+      },
+      {
+        "brand_id": "brand_gamma",
+        "bronze": 7291,
+        "dlq": 135,
+        "dlq_rate": 0.018515978603758056,
+        "silver_accepted": 7084,
+        "source_table": "raw_orders"
+      },
+      {
+        "brand_id": "brand_alpha",
+        "bronze": 636,
+        "dlq": 15,
+        "dlq_rate": 0.02358490566037736,
+        "silver_accepted": 615,
+        "source_table": "raw_products"
+      },
+      {
+        "brand_id": "brand_beta",
+        "bronze": 586,
+        "dlq": 13,
+        "dlq_rate": 0.02218430034129693,
+        "silver_accepted": 568,
+        "source_table": "raw_products"
+      },
+      {
+        "brand_id": "brand_gamma",
+        "bronze": 705,
+        "dlq": 10,
+        "dlq_rate": 0.014184397163120567,
+        "silver_accepted": 688,
+        "source_table": "raw_products"
+      }
+    ]
+  },
+  "reconcile": [
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 46431,
+      "dlq": 528,
+      "duplicates_removed": 464,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 45439,
+      "source_table": "raw_clickstream",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 47640,
+      "dlq": 753,
+      "duplicates_removed": 476,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 46411,
+      "source_table": "raw_clickstream",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 48743,
+      "dlq": 280,
+      "duplicates_removed": 487,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 47976,
+      "source_table": "raw_clickstream",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 2561,
+      "dlq": 67,
+      "duplicates_removed": null,
+      "identity_delta": null,
+      "late_beyond_window": null,
+      "silver_accepted": null,
+      "source_table": "raw_customers",
+      "stale_cdc_noop": null,
+      "status": "n/a"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 2512,
+      "dlq": 14,
+      "duplicates_removed": null,
+      "identity_delta": null,
+      "late_beyond_window": null,
+      "silver_accepted": null,
+      "source_table": "raw_customers",
+      "stale_cdc_noop": null,
+      "status": "n/a"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 2674,
+      "dlq": 76,
+      "duplicates_removed": null,
+      "identity_delta": null,
+      "late_beyond_window": null,
+      "silver_accepted": null,
+      "source_table": "raw_customers",
+      "stale_cdc_noop": null,
+      "status": "n/a"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 8983,
+      "dlq": 145,
+      "duplicates_removed": 89,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 8749,
+      "source_table": "raw_orders",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 9944,
+      "dlq": 50,
+      "duplicates_removed": 99,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 9795,
+      "source_table": "raw_orders",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 7291,
+      "dlq": 135,
+      "duplicates_removed": 72,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 7084,
+      "source_table": "raw_orders",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "bronze": 636,
+      "dlq": 15,
+      "duplicates_removed": 6,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 615,
+      "source_table": "raw_products",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_beta",
+      "bronze": 586,
+      "dlq": 13,
+      "duplicates_removed": 5,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 568,
+      "source_table": "raw_products",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "bronze": 705,
+      "dlq": 10,
+      "duplicates_removed": 7,
+      "identity_delta": 0,
+      "late_beyond_window": 0,
+      "silver_accepted": 688,
+      "source_table": "raw_products",
+      "stale_cdc_noop": 0,
+      "status": "OK"
+    }
+  ],
+  "rfm_segments": [
+    {
+      "brand_id": "brand_alpha",
+      "customers": 127,
+      "rfm_segment": "at_risk"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "customers": 125,
+      "rfm_segment": "champions"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "customers": 203,
+      "rfm_segment": "hibernating"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "customers": 197,
+      "rfm_segment": "loyal"
+    },
+    {
+      "brand_id": "brand_alpha",
+      "customers": 60,
+      "rfm_segment": "promising"
+    },
+    {
+      "brand_id": "brand_beta",
+      "customers": 126,
+      "rfm_segment": "at_risk"
+    },
+    {
+      "brand_id": "brand_beta",
+      "customers": 223,
+      "rfm_segment": "champions"
+    },
+    {
+      "brand_id": "brand_beta",
+      "customers": 210,
+      "rfm_segment": "hibernating"
+    },
+    {
+      "brand_id": "brand_beta",
+      "customers": 131,
+      "rfm_segment": "loyal"
+    },
+    {
+      "brand_id": "brand_beta",
+      "customers": 130,
+      "rfm_segment": "promising"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "customers": 244,
+      "rfm_segment": "at_risk"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "customers": 151,
+      "rfm_segment": "champions"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "customers": 274,
+      "rfm_segment": "hibernating"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "customers": 57,
+      "rfm_segment": "loyal"
+    },
+    {
+      "brand_id": "brand_gamma",
+      "customers": 343,
+      "rfm_segment": "promising"
+    }
+  ],
+  "rfm_unavailable_reason": null,
+  "run": {
+    "env": "local",
+    "namespace": null,
+    "run_id": "sample"
+  },
+  "sample": true,
+  "sample_note": "Invented numbers for local preview only. Never publish.",
+  "schema_version": 1
+}

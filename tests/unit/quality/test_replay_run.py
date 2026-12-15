@@ -215,9 +215,16 @@ class Replay:
         self.dlq_updated = dlq_updated
         self.merged: list[Any] = []
         self.selected: list[tuple[Any, ...]] = []
+        self.excluded: list[Any] = []
 
     def patch(self, monkeypatch: pytest.MonkeyPatch) -> None:
         fake_spark.install(monkeypatch)
+
+        def exclude(df: Any) -> Any:  # the real filter needs a SparkContext (tests/spark)
+            self.excluded.append(df)
+            return df
+
+        monkeypatch.setattr(replay, "exclude_erased", exclude)
 
         def select(_dlq: Any, source: str, max_replays: int, brand: Any) -> Df:
             self.selected.append((source, max_replays, brand))
@@ -284,6 +291,7 @@ def test_replay_orders_reconciles_and_reports_every_counter(
         "dlq_updated": 3,
     }
     assert r.selected == [("bronze.raw_orders", 3, "brand_a")]
+    assert r.excluded == [r.bronze]  # erased Bronze rows are never replayed (W6.D31)
     assert len(r.merged) == 1  # Silver is written once, before the DLQ update
 
 

@@ -1,6 +1,6 @@
 # Owner Actions — senin yapacakların (adım adım)
 
-> **Document Version**: 1.3 (2026-11-18, W5 otonom oturumu: onay bekleyenler listesi, bulut adımları güncellendi; 1.2 2026-11-14 M2 release adımları) — Türkçe, komut listesi biçiminde (sahibin isteği)
+> **Document Version**: 1.5 (2026-12-15: üç günlük finalizasyon planı, tek AWS günü D-115, LICENSE eklendi, Pages adımı; 1.4 2026-12-12, W6 otonom oturumu: Databricks adımı runbook'a bağlandı, LICENSE + `main` koruması eklendi; 1.3 2026-11-18 W5 otonom oturumu: onay bekleyenler listesi, bulut adımları güncellendi; 1.2 2026-11-14 M2 release adımları) — Türkçe, komut listesi biçiminde (sahibin isteği)
 > **Nerede çalıştırılır**: Windows **PowerShell**, depo kök klasöründe:
 > `cd C:\Users\admin\Desktop\WS-Projects\thelook-lakehouse-platform\thelook-lakehouse-platform`
 > **Dal değişince bu dosya kaybolursa**: GitHub'daki kopyası →
@@ -24,6 +24,43 @@ kararın veya kimlik bilgin olmadan yapılamaz:
 | C | D-110: bulutta "tek yazar" = sıralı çalışma + başlangıç kontrolü (kilit değil); DynamoDB LogStore reddedildi (maliyet) | mimari karar, itiraz hakkın | [DECISION_LOG.md](DECISION_LOG.md) D-110 |
 | D | PR #20 (W5) merge **edilmedi**: W5 günleri bulut kanıtı olmadan kapanmıyor (D-032 şartı). Bulut gününden sonra ben merge ederim | standing approval şartı | — |
 | E | M2: Adım 4 (e2e `land` dahil), 4b (öğrenme kapıları W1–W5), 5 (`v0.2.0`) | yerel S3 anahtarı senin terminalinde, senin cevapların, etiket | Adım 4, 4b, 5 |
+| F | Databricks Free Edition hesabı ve ilk koşu (W6.D32–D33 kanıtları) | senin hesabın, tarayıcıdan OAuth girişi | Adım 9 |
+| G | ~~Lisans seçimi~~ ✅ MIT seçildi, `LICENSE` eklendi (2026-12-15) | — | — |
+| H | `main` dalı koruması (force push ve silme engeli, CI zorunlu). Şu an hiç kural yok | repo ayarı, yönetici yetkisi | Adım 10b |
+
+## Finalizasyon planı (3 gün, toplam ≈ 11–12 saat net)
+
+Sırayı bozma: her gün bir öncekinin çıktısına dayanıyor. Her adımdan sonra "Bana gönder" satırını sohbete yapıştır; ben kaydı tutar, kanıtı işler, bir sonraki adımı açarım. Komutlar aşağıdaki adım bölümlerinde.
+
+**Gün 1: M2 kapanışı ve hazırlık (≈ 3,5 saat)**
+
+| Sıra | Sen | Süre | Sonra ben |
+|---|---|---|---|
+| 1 | **Adım 10b** `main` koruması + **10c** Pages kaynağını aç | 10 dk | `gh api` ile doğrularım |
+| 2 | **Adım 4** uçtan uca koşu (`land` dahil); bilgisayarı kullanmadığın bir saatte | 45 dk (çoğu bekleme) | W4.D24.1 kanıtı, M2 checkpoint, reviewer + auditor |
+| 3 | **Adım 4b** öğrenme kapıları W1–W4 (sohbette "beni test et W1" …) | ≈ 1,5 saat | rehber + quiz dosyaları |
+| 4 | **Adım 5** `v0.2.0` etiketi (ben "M2 hazır" deyince) | 5 dk | PR #19 → `main`; sonra PR #20 ve #22'yi `main`'e alırım (D-115, CI yeşil şartıyla) |
+| 5 | **Adım 9a** Databricks hesabı + CLI girişi | 15 dk | — |
+
+**Gün 2: tek AWS günü (≈ 4 saat, harcama birkaç USD, kredilerden)**
+
+| Sıra | Sen | Süre | Sonra ben |
+|---|---|---|---|
+| 1 | **Adım 6** hesap, araçlar, bootstrap (ilk kez) | 45 dk | bootstrap çıktısını kontrol |
+| 2 | **Adım 7a** plan → bana gönder → **onayımdan sonra 7b** apply | 30 dk | planı satır satır incelerim |
+| 3 | **Adım 7c–7e** Glue koşuları, Athena, tenant reddi | 1 saat | W5 kanıtlarını işlerim, LOCAL_VS_CLOUD |
+| 4 | **Adım 8** `aws-dev` ortamı + `deploy-and-run` (`main`'den) | 20 dk | W5.D29.2 kanıtı |
+| 5 | **Adım 7f** sil (destroy) + harcama ekran görüntüsü | 20 dk | W6.D35.3 + maliyet raporu |
+| — | sürpriz payı | ≈ 1 saat | hata çıktısını gönder, düzeltirim |
+
+**Gün 3: Databricks, sonuç panosu, `v1.0.0` (≈ 3,5–4 saat)**
+
+| Sıra | Sen | Süre | Sonra ben |
+|---|---|---|---|
+| 1 | **Adım 9b** Databricks ilk koşu (benimle adım adım) | 1,5–2 saat | W6.D32–D33 kanıtları |
+| 2 | **Adım 11** temiz klonla zamanlı koşu + sonuç panosu verisi | ≈ 1 saat (çoğu bekleme) | W6.D34.1; panoyu yayınlarım |
+| 3 | Öğrenme kapıları W5–W6 | 40 dk | — |
+| 4 | **Adım 12** `v1.0.0` etiketi (ben "M3 hazır" deyince) | 5 dk | README son hali, retrospektif, M3 checkpoint |
 
 **Özet sıra**
 
@@ -38,7 +75,8 @@ kararın veya kimlik bilgin olmadan yapılamaz:
 | 6 | AWS 1. gün: hesap + araçlar + bootstrap | 45 dk | istediğin zaman |
 | 7 | AWS bulut günü: kur → koş → doğrula → **sil** | 1,5 saat | 6'dan sonra |
 | 8 | GitHub `aws-dev` ortamı | 10 dk | 7'yi bir kez yaptıktan sonra |
-| 9 | Databricks Free Edition hesabı | 10 dk | W6'dan önce |
+| 9 | Databricks Free Edition: hesap + ilk koşu | 10 dk + 1,5 saat | istediğin zaman (AWS'den bağımsız) |
+| 10 | LICENSE + `main` koruması | 10 dk | istediğin zaman |
 
 ---
 
@@ -206,9 +244,10 @@ sayfasında 5 / 20 / 40 USD alarmlarını gör.
 
 ## Adım 7 — AWS bulut günü: kur → koş → doğrula → sil
 
-Her bulut gününde aynı akış. Önce giriş:
+Her bulut gününde aynı akış (D-115: PR #20 ve #22 `main`'e alındıktan sonra, `main`'den). Önce giriş:
 ```powershell
-git switch feat/w5-aws-foundation
+git switch main
+git pull --ff-only
 .\.venv\Scripts\Activate.ps1
 aws login --profile crm --region eu-central-1
 $env:AWS_PROFILE = "crm"
@@ -306,17 +345,84 @@ Ertesi gün harcamayı [Bills](https://console.aws.amazon.com/billing/home#/bill
 4. [Actions](https://github.com/dogruom/thelook-lakehouse-platform/actions) → `deploy-and-run` → **Run workflow** → onay isteğini **Approve**.
 **Bana gönder**: workflow çalışmasının linki. Sonra **7f (sil)**.
 
-## Adım 9 — Databricks Free Edition (W6'dan önce, bir kez)
+## Adım 9 — Databricks Free Edition (hesap + ilk koşu)
 
-1. [Databricks Free Edition](https://www.databricks.com/learn/free-edition) → kayıt ol (kredi kartı yok, ücretli plana geçme).
-2. CLI ve giriş (tarayıcıdan onay, token dosyası yok):
+Ayrıntılı İngilizce rehber: [runbooks/databricks-owner-setup.md](runbooks/databricks-owner-setup.md). Kısa yol:
+
+**9a) Hesap ve CLI (10 dk, bir kez)**
+1. Tarayıcıda [Databricks Free Edition](https://www.databricks.com/learn/free-edition) → **Sign up** → e-posta ile kayıt ol. Kredi kartı istenmez; **ücretli plana geçme / "Upgrade" tıklama**.
+2. Açılan workspace'in adres çubuğundaki adresi not et (`https://<id>.cloud.databricks.com`).
+3. PowerShell:
 ```powershell
 winget install Databricks.DatabricksCLI
-# PowerShell'i kapatıp aç, sonra (adres = tarayıcıdaki workspace adresin):
-databricks auth login --host https://<workspace-adresin>.cloud.databricks.com
-databricks current-user me
+# PowerShell'i kapatıp yeniden aç, sonra:
+databricks -v
+databricks auth login --host https://<workspace-adresin>.cloud.databricks.com --profile lakehouse-free
+# tarayıcı açılır → Allow / İzin ver
+databricks auth profiles
 ```
-**Bana gönder**: workspace adresi + `current-user me` çıktısındaki `userName`.
+**Görmen gereken**: `lakehouse-free ... YES` (Valid).
+4. Workspace'te sol menü **SQL Warehouses** → **Serverless Starter Warehouse** → **Connection details** sekmesi → `HTTP path` satırının sonundaki kimliği (`/sql/1.0/warehouses/<id>`) kopyala.
+
+**Bana gönder**: `databricks -v` çıktısı, `auth profiles` satırı ve warehouse `<id>`. Bunlar gizli değil. Token gönderme.
+
+**9b) İlk koşu (≈1,5 saat)**: 9a'dan sonra bana "Databricks hazır" yaz. Runbook'taki adım 2–9'u (Unity Catalog, bundle deploy, Bronze → Silver, dbt Gold, grant'ler, dashboard) seninle tek tek yürütürüm. Her komutun çıktısını yapıştırman yeterli. Free Edition kotası dolarsa iş durur; ücretli katmana geçmiyoruz, kısıtı kayda geçiriyoruz.
+
+## Adım 10 — LICENSE ve `main` koruması (10 dk)
+
+**10a) Lisans**: ✅ MIT, `LICENSE` dosyası eklendi (2026-12-15).
+
+**10b) `main` dalı koruması** (GitHub web arayüzü):
+1. [Repo ayarları → Rules → Rulesets](https://github.com/dogruom/thelook-lakehouse-platform/settings/rules) → **New ruleset** → **New branch ruleset**.
+2. **Ruleset name**: `main-protection` · **Enforcement status**: `Active`.
+3. **Target branches** → **Add target** → **Include default branch**.
+4. **Rules** bölümünde işaretle:
+   - ✅ **Restrict deletions**
+   - ✅ **Block force pushes**
+   - ✅ **Require a pull request before merging** → *Required approvals* = `0` (tek kişisin; onay şartı seni kilitler)
+   - ✅ **Require status checks to pass** → **Add checks** → `lint, types, boundaries, unit tests` ve `dbt parse` (listede görünmüyorlarsa bu adımı boş bırak, ben son PR'dan sonra eklerim)
+5. En altta **Create**.
+
+**Bana gönder**: "koruma açık". Ben `gh api .../rulesets` ile doğrularım.
+
+**10c) GitHub Pages kaynağı** (sonuç panosu için, bir kez):
+1. [Settings → Pages](https://github.com/dogruom/thelook-lakehouse-platform/settings/pages).
+2. **Build and deployment** → **Source**: `GitHub Actions` seç. Başka bir şeye dokunma (kaydetmek otomatik).
+
+**Bana gönder**: "pages açık". Pano, Gün 3'teki gerçek koşunun verisiyle yayınlanır. Örnek veri asla yayınlanmaz.
+
+## Adım 11 — Temiz klon, zamanlı koşu ve sonuç panosu verisi (Gün 3)
+
+**Neden**: W6.D34.1 "yeni bir makinede README'yi izleyen biri ne kadar sürede çalıştırır?" sorusunun ölçümü; aynı koşu sonuç panosunun gerçek verisini üretir.
+```powershell
+cd $env:USERPROFILE\Desktop
+git clone https://github.com/dogruom/thelook-lakehouse-platform.git lakehouse-clean
+cd lakehouse-clean
+$t0 = Get-Date
+# README "Quickstart" bölümündeki komutları sırayla uygula (venv, bootstrap_env, core up, run_e2e).
+# run_e2e'den önce S3 anahtarlarını Adım 4'teki 4b bloğuyla bu terminale yükle (panodan sonra 4d ile sil).
+# Bitince:
+"{0:N0} dakika" -f ((Get-Date) - $t0).TotalMinutes
+```
+Sonra panonun verisi ([runbooks/showcase-dashboard.md](runbooks/showcase-dashboard.md)):
+```powershell
+python scripts/submit_job.py showcase_export --output-uri s3a://lakehouse/ops/showcase --git-sha (git rev-parse HEAD)
+python scripts/fetch_showcase.py          # S3_ENDPOINT ve anahtarlar 4b'den geliyor
+python -m http.server -d site 8765        # tarayıcıda http://127.0.0.1:8765 → sayılara bak, Ctrl+C
+Remove-Item env:S3_ACCESS_KEY, env:S3_SECRET_KEY, env:S3_ENDPOINT
+```
+**Bana gönder**: toplam dakika, takıldığın her adım (bir cümle) ve `fetch_showcase` çıktısının son satırı. JSON'u ben kontrol edip commit'ler, Pages workflow'unu çalıştırırım. Bitince `docker compose --profile core stop` ve klon klasörünü silebilirsin.
+
+## Adım 12 — `v1.0.0` etiketi (Gün 3, son adım)
+
+**Ne zaman**: sadece ben "M3 hazır, etiketle" dediğimde (bulut kanıtları kayıtlı, reviewer APPROVE, auditor PASS).
+```powershell
+git switch main
+git pull --ff-only
+git tag -a v1.0.0 -m "M3: cloud productionisation on AWS and Databricks"
+git push origin v1.0.0
+```
+**Bana gönder**: "v1.0.0 atıldı". Sonra GitHub'da **Releases → Draft a new release** → tag `v1.0.0` → ben hazırladığım sürüm notunu veririm, yapıştırıp **Publish**.
 
 ## Ek — Öğrenme kapıları (istediğin zaman)
 
